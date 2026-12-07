@@ -33,10 +33,10 @@ function ProfileDetails({ client, onEdit, onDelete }: { client: Client; onEdit: 
 
   return (
     <>
-      <dl className="divide-y divide-plum/15 border-y border-plum/15 mb-7">
+      <dl className="divide-y divide-ink/15 border-y border-ink/15 mb-7">
         {details.map(d => (
           <div key={d.label} className="py-4 grid grid-cols-[6rem_1fr] gap-4">
-            <dt className="text-plum/80">{d.label}</dt>
+            <dt className="text-ink/80">{d.label}</dt>
             <dd className="text-lg font-medium wrap-anywhere">{d.value}</dd>
           </div>
         ))}
@@ -52,7 +52,7 @@ function ProfileDetails({ client, onEdit, onDelete }: { client: Client; onEdit: 
       ) : (
         <div className="flex flex-wrap gap-3">
           <Button onClick={onEdit}>Editar perfil</Button>
-          <Button variant="danger" onClick={() => setConfirmingDelete(true)}>Excluir conta</Button>
+          <Button variant="quiet" onClick={() => setConfirmingDelete(true)}>Excluir conta</Button>
         </div>
       )}
     </>

@@ -31,7 +31,7 @@ export function ReservationsPanel({ reservations, onConfirm, onCancel }: Reserva
       <h1 className="text-4xl font-bold tracking-tight mb-5">Livro de reservas</h1>
       <div role="group" aria-label="Filtrar por situação" className="flex flex-wrap gap-2 mb-9">
         {FILTERS.map(f => (
-          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`h-11 px-4 rounded-lg border font-medium transition-colors ${filter === f.id ? 'bg-plum text-white border-plum' : 'border-plum/40 hover:border-plum'}`}>
+          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`h-11 px-4 rounded-lg border font-medium transition-colors ${filter === f.id ? 'bg-ink text-white border-ink' : 'border-ink/40 hover:border-ink'}`}>
             {f.label} <span className="font-bold ml-1">{byStatus(f.id).length}</span>
           </button>
         ))}
@@ -53,24 +53,24 @@ function DaySection({ day, reservations, onConfirm, onCancel }: ReservationsPane
 
   return (
     <section>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 border-b-2 border-plum pb-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 border-b-2 border-ink pb-2">
         <h2 className="text-2xl font-bold">{formatLongDate(day)}</h2>
-        {expected > 0 && <p className="text-plum/80">{plural(expected, 'pessoa', 'pessoas')} no dia</p>}
+        {expected > 0 && <p className="text-ink/80">{plural(expected, 'pessoa', 'pessoas')} no dia</p>}
       </div>
-      <ul className="divide-y divide-plum/15">
+      <ul className="divide-y divide-ink/15">
         {reservations.map(r => (
           <li key={r.id} className="py-4 grid grid-cols-[4.5rem_1fr_auto] lg:grid-cols-[4.5rem_1fr_6rem_7rem_17rem] gap-x-4 gap-y-3 items-center">
-            <span className={`text-2xl font-bold ${r.status === 'cancelled' ? 'line-through text-plum/70' : ''}`}>{r.time}</span>
+            <span className={`text-2xl font-bold ${r.status === 'cancelled' ? 'line-through text-ink/70' : ''}`}>{r.time}</span>
             <div className="min-w-0">
               <p className="text-lg font-semibold wrap-anywhere">{r.clientName}</p>
-              {r.notes && <p className="text-plum/80 wrap-anywhere">{r.notes}</p>}
+              {r.notes && <p className="text-ink/80 wrap-anywhere">{r.notes}</p>}
             </div>
             <span className="whitespace-nowrap">{plural(r.guests, 'pessoa', 'pessoas')}</span>
             <span className="col-span-full lg:col-span-1"><StatusBadge status={r.status} /></span>
             {r.status !== 'cancelled' && (
               <div className="col-span-full lg:col-span-1 flex gap-2 lg:justify-end">
                 {r.status === 'pending' && <Button size="sm" variant="success" onClick={() => onConfirm(r.id)}>Confirmar</Button>}
-                <Button size="sm" variant="danger" onClick={() => onCancel(r.id)}>Cancelar reserva</Button>
+                <Button size="sm" variant="quiet" onClick={() => onCancel(r.id)}>Cancelar reserva</Button>
               </div>
             )}
           </li>

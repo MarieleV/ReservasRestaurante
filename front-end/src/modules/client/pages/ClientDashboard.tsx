@@ -60,11 +60,11 @@ export function ClientDashboard({ client, reservations, onNewReservation, onEdit
               <section className="bg-white rounded-3xl overflow-hidden grid md:grid-cols-[1fr_20rem]">
                 <div className="p-6 sm:p-9 self-center">
                   <h2 className="text-2xl font-bold">Nenhuma mesa reservada</h2>
-                  <p className="mt-1 mb-5 text-plum/80">Escolha o dia, o horário e quantas pessoas vêm.</p>
+                  <p className="mt-1 mb-5 text-ink/80">Escolha o dia, o horário e quantas pessoas vêm.</p>
                   <Button onClick={onNewReservation}>Reservar mesa</Button>
                 </div>
-                <div className="bg-guava order-first md:order-none">
-                  <TableSetting guests={2} className="w-full h-44 md:h-72" />
+                <div className="bg-caramel p-4 grid place-items-center order-first md:order-none">
+                  <TableSetting guests={2} className="shared-table size-44 md:size-64" />
                 </div>
               </section>
             )}
@@ -72,7 +72,7 @@ export function ClientDashboard({ client, reservations, onNewReservation, onEdit
             {later.length > 0 && (
               <section className="mt-12">
                 <h2 className="text-2xl font-bold">Depois dessa</h2>
-                <ul className="mt-2 divide-y divide-plum/15">
+                <ul className="mt-2 divide-y divide-ink/15">
                   {later.map(r => <ReservationRow key={r.id} reservation={r}><ReservationActions {...actionsFor(r)} /></ReservationRow>)}
                 </ul>
               </section>
@@ -81,7 +81,7 @@ export function ClientDashboard({ client, reservations, onNewReservation, onEdit
             {history.length > 0 && (
               <section className="mt-12">
                 <h2 className="text-2xl font-bold">Anteriores e canceladas</h2>
-                <ul className="mt-2 divide-y divide-plum/15">
+                <ul className="mt-2 divide-y divide-ink/15">
                   {history.map(r => <ReservationRow key={r.id} reservation={r} />)}
                 </ul>
               </section>

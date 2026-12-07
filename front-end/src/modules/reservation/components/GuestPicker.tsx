@@ -3,7 +3,7 @@ import { Minus, Plus } from 'lucide-react'
 import { inputCls, labelCls } from '@/shared/components/form'
 import { MAX_GUESTS } from '@/shared/constants'
 
-const stepCls = 'size-12 shrink-0 grid place-items-center rounded-lg border border-plum/50 bg-white hover:border-plum disabled:opacity-40'
+const stepCls = 'size-12 shrink-0 grid place-items-center rounded-lg border border-ink/50 bg-white transition duration-150 active:scale-90 hover:border-ink disabled:opacity-40'
 
 export function GuestPicker({ value, onChange }: { value: number; onChange: (guests: number) => void }) {
   const id = useId()

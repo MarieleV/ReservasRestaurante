@@ -28,12 +28,12 @@ export function ReservationFormPage({ initial, onSubmit, onBack }: ReservationFo
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[1fr_1.15fr]">
-      <header className="bg-guava px-5 sm:px-8 lg:px-12 py-3 lg:py-12 flex lg:flex-col items-center lg:items-start justify-between gap-4 lg:h-screen sticky top-0 z-10">
+      <header className="bg-caramel px-5 sm:px-8 lg:px-12 py-3 lg:py-12 flex lg:flex-col items-center lg:items-start justify-between gap-4 lg:h-screen sticky top-0 z-10">
         <div aria-live="polite">
-          <p className="text-3xl sm:text-4xl lg:text-6xl font-extrabold tracking-tight leading-none">Mesa para {guests || '…'}</p>
+          <p className="text-3xl sm:text-4xl lg:text-6xl font-extrabold tracking-tight leading-none">Mesa para <span key={guests} className="inline-block animate-count">{guests || '…'}</span></p>
           <p className="mt-2 lg:mt-4 text-base lg:text-2xl font-medium">{date ? `${formatLongDate(date)}, às ${time}` : 'Escolha a data'}</p>
         </div>
-        <TableSetting guests={guests} className="size-20 sm:size-24 shrink-0 lg:shrink lg:w-full lg:h-auto lg:min-h-0 lg:flex-1" />
+        <TableSetting guests={guests} className="shared-table size-20 sm:size-24 shrink-0 lg:size-[min(38vw,62vh)] lg:m-auto" />
       </header>
 
       <main className="px-5 sm:px-8 lg:px-16 py-8 lg:py-12">
