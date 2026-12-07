@@ -1,8 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { ErrorMessage, Input } from '@/shared/components/form'
-import { FormPage } from '@/shared/components/FormPage'
 import { Button } from '@/shared/components/ui'
 import type { ActionError, ClientInput } from '@/shared/types'
+import { AuthLayout } from '../components/AuthLayout'
 
 interface RegisterPageProps {
   onRegister: (data: ClientInput) => ActionError
@@ -22,27 +22,30 @@ export function RegisterPage({ onRegister, onBack }: RegisterPageProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     const { confirm, ...data } = form
-    if (data.password.length < 6) return setError('A senha deve ter pelo menos 6 caracteres.')
-    if (data.password !== confirm) return setError('As senhas não coincidem.')
+    if (data.password.length < 6) return setError('A senha precisa ter pelo menos 6 caracteres.')
+    if (data.password !== confirm) return setError('As senhas não são iguais. Digite a mesma senha nos dois campos.')
     setError(onRegister(data) ?? '')
   }
 
   return (
-    <FormPage title="Crie sua conta" backLabel="Voltar ao login" onBack={onBack}>
+    <AuthLayout title="Crie sua conta">
       <form onSubmit={handleSubmit} className="space-y-5">
-        <Input label="Nome completo" placeholder="Ex: Ana Lima" {...field('name')} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Input label="E-mail" type="email" placeholder="seu@email.com" {...field('email')} />
-          <Input label="Telefone" placeholder="(11) 99999-9999" {...field('phone')} />
+        <Input label="Nome completo" autoComplete="name" {...field('name')} />
+        <Input label="E-mail" type="email" autoComplete="email" {...field('email')} />
+        <div className="grid sm:grid-cols-2 gap-5">
+          <Input label="Telefone" type="tel" autoComplete="tel" placeholder="(11) 99999-9999" {...field('phone')} />
+          <Input label="CPF" inputMode="numeric" placeholder="000.000.000-00" {...field('cpf')} />
         </div>
-        <Input label="CPF" placeholder="000.000.000-00" {...field('cpf')} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Input label="Senha" type="password" placeholder="Mínimo 6 caracteres" {...field('password')} />
-          <Input label="Confirmar senha" type="password" placeholder="Repita a senha" {...field('confirm')} />
+        <div className="grid sm:grid-cols-2 gap-5">
+          <Input label="Senha" type="password" autoComplete="new-password" placeholder="6 ou mais caracteres" {...field('password')} />
+          <Input label="Repita a senha" type="password" autoComplete="new-password" {...field('confirm')} />
         </div>
         <ErrorMessage>{error}</ErrorMessage>
-        <div className="pt-4"><Button type="submit">Finalizar Cadastro</Button></div>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <Button type="submit" className="flex-1">Criar conta</Button>
+          <Button variant="secondary" onClick={onBack} className="flex-1">Já tenho conta</Button>
+        </div>
       </form>
-    </FormPage>
+    </AuthLayout>
   )
 }

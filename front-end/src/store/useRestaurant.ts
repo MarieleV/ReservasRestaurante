@@ -36,7 +36,7 @@ export function useRestaurant() {
       return null
     }
     const client = clients.find(c => c.email === email && c.password === password)
-    if (!client) return 'E-mail ou senha incorretos.'
+    if (!client) return 'E-mail ou senha incorretos. Confira os dados e tente de novo.'
     setSession({ role: 'client', clientId: client.id })
     return null
   }
@@ -45,8 +45,8 @@ export function useRestaurant() {
 
   // Clientes
   const registerClient = (data: ClientInput): ActionError => {
-    if (clients.some(c => c.email === data.email)) return 'E-mail já cadastrado.'
-    if (clients.some(c => c.cpf === data.cpf)) return 'CPF já cadastrado.'
+    if (clients.some(c => c.email === data.email)) return 'Este e-mail já tem uma conta. Entre com ele ou use outro.'
+    if (clients.some(c => c.cpf === data.cpf)) return 'Este CPF já tem uma conta.'
     const client: Client = { ...data, id: `c${Date.now()}`, createdAt: new Date().toISOString() }
     setClients(prev => [...prev, client])
     setSession({ role: 'client', clientId: client.id })

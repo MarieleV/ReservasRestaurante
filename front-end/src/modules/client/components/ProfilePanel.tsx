@@ -13,15 +13,11 @@ export function ProfilePanel({ client, onUpdate, onDelete }: ProfilePanelProps) 
   const [editing, setEditing] = useState(false)
 
   return (
-    <div className="max-w-md">
-      <h2 className="text-3xl text-ink mb-8 font-semibold font-serif">Meu Perfil</h2>
-      <div className="bg-white rounded-3xl border border-brand/10 p-8 shadow-sm">
-        {editing ? (
-          <ProfileForm client={client} onSave={data => { onUpdate(data); setEditing(false) }} onCancel={() => setEditing(false)} />
-        ) : (
-          <ProfileDetails client={client} onEdit={() => setEditing(true)} onDelete={onDelete} />
-        )}
-      </div>
+    <div className="max-w-xl">
+      <h1 className="text-4xl font-bold tracking-tight mb-7">Seu perfil</h1>
+      {editing
+        ? <ProfileForm client={client} onSave={data => { onUpdate(data); setEditing(false) }} onCancel={() => setEditing(false)} />
+        : <ProfileDetails client={client} onEdit={() => setEditing(true)} onDelete={onDelete} />}
     </div>
   )
 }
@@ -36,30 +32,30 @@ function ProfileDetails({ client, onEdit, onDelete }: { client: Client; onEdit: 
   ]
 
   return (
-    <div>
-      <div className="space-y-6 mb-8">
+    <>
+      <dl className="divide-y divide-plum/15 border-y border-plum/15 mb-7">
         {details.map(d => (
-          <div key={d.label}>
-            <div className="text-[11px] font-bold text-brand/50 uppercase tracking-[0.15em] mb-1">{d.label}</div>
-            <div className="text-base text-ink">{d.value}</div>
+          <div key={d.label} className="py-4 grid grid-cols-[6rem_1fr] gap-4">
+            <dt className="text-plum/80">{d.label}</dt>
+            <dd className="text-lg font-medium wrap-anywhere">{d.value}</dd>
           </div>
         ))}
-      </div>
-      <div className="pt-6 border-t border-brand/10 flex flex-col gap-3">
-        <Button variant="secondary" onClick={onEdit}>Editar informações</Button>
-        {confirmingDelete ? (
-          <div className="bg-red-50 p-4 rounded-xl border border-red-100">
-            <span className="block text-sm text-red-800 font-semibold mb-3 text-center">Tem certeza? Esta ação é irreversível.</span>
-            <div className="flex gap-2">
-              <Button variant="danger" onClick={onDelete}>Sim, excluir</Button>
-              <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>Cancelar</Button>
-            </div>
+      </dl>
+      {confirmingDelete ? (
+        <div role="alert">
+          <p className="text-lg font-medium mb-4">Excluir a conta apaga seus dados e suas reservas. Não dá para desfazer.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="danger" onClick={onDelete}>Excluir conta</Button>
+            <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>Manter conta</Button>
           </div>
-        ) : (
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={onEdit}>Editar perfil</Button>
           <Button variant="danger" onClick={() => setConfirmingDelete(true)}>Excluir conta</Button>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -70,18 +66,18 @@ function ProfileForm({ client, onSave, onCancel }: { client: Client; onSave: (da
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return setError('Nome é obrigatório.')
+    if (!name.trim()) return setError('Preencha seu nome.')
     onSave({ name, phone })
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <Input label="Nome completo" value={name} onChange={e => setName(e.target.value)} required />
-      <Input label="Telefone" value={phone} onChange={e => setPhone(e.target.value)} />
+      <Input label="Nome completo" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required />
+      <Input label="Telefone" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} />
       <ErrorMessage>{error}</ErrorMessage>
-      <div className="flex gap-3 pt-4">
-        <Button type="submit">Salvar</Button>
-        <Button variant="secondary" onClick={onCancel}>Cancelar</Button>
+      <div className="flex flex-wrap gap-3 pt-2">
+        <Button type="submit">Salvar alterações</Button>
+        <Button variant="secondary" onClick={onCancel}>Descartar</Button>
       </div>
     </form>
   )

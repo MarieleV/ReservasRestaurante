@@ -1,11 +1,7 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui'
 import type { Client, Reservation } from '@/shared/types'
-import { formatDate } from '@/shared/utils'
-import { DataTable } from './DataTable'
-
-const HEADERS = ['Nome', 'Contato', 'CPF', 'Cadastro', 'Reservas', '']
+import { formatDate, plural } from '@/shared/utils'
 
 interface ClientsPanelProps {
   clients: Client[]
@@ -17,29 +13,36 @@ export function ClientsPanel({ clients, reservations, onDelete }: ClientsPanelPr
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   return (
-    <DataTable headers={HEADERS} isEmpty={clients.length === 0} emptyMessage="Nenhum cliente cadastrado.">
-      {clients.map(c => (
-        <tr key={c.id} className="hover:bg-cream/50 transition-colors">
-          <td className="px-5 py-4 font-semibold text-ink whitespace-nowrap">{c.name}</td>
-          <td className="px-5 py-4 text-ink/70 whitespace-nowrap">
-            <div className="flex flex-col"><span className="text-xs text-ink">{c.email}</span><span className="text-[11px] text-ink/50">{c.phone}</span></div>
-          </td>
-          <td className="px-5 py-4 text-ink/50 font-mono text-xs whitespace-nowrap">{c.cpf}</td>
-          <td className="px-5 py-4 text-ink/50 whitespace-nowrap">{formatDate(c.createdAt.split('T')[0])}</td>
-          <td className="px-5 py-4 font-semibold text-brand">{reservations.filter(r => r.clientId === c.id).length}</td>
-          <td className="px-5 py-4 text-right">
+    <>
+      <h1 className="text-4xl font-bold tracking-tight mb-5">{plural(clients.length, 'cliente', 'clientes')}</h1>
+      {clients.length === 0 && <p className="text-lg">Os clientes aparecem aqui quando criam uma conta.</p>}
+      <ul className="divide-y divide-plum/15 border-t-2 border-plum">
+        {clients.map(c => (
+          <li key={c.id} className="py-5 grid lg:grid-cols-[1.2fr_1.2fr_1fr_4rem] gap-x-6 gap-y-2 items-center">
+            <div className="min-w-0">
+              <p className="text-lg font-semibold wrap-anywhere">{c.name}</p>
+              <p className="text-plum/80">CPF {c.cpf}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="wrap-anywhere">{c.email}</p>
+              <p className="text-plum/80">{c.phone}</p>
+            </div>
+            <div>
+              <p>{plural(reservations.filter(r => r.clientId === c.id).length, 'reserva', 'reservas')}</p>
+              <p className="text-plum/80">Desde {formatDate(c.createdAt.split('T')[0])}</p>
+            </div>
             {confirmingId === c.id ? (
-              <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                <span className="text-xs text-red-600 font-semibold mr-2">Confirmar?</span>
-                <Button size="sm" variant="danger" onClick={() => { onDelete(c.id); setConfirmingId(null) }}>Sim</Button>
-                <Button size="sm" variant="secondary" onClick={() => setConfirmingId(null)}>Não</Button>
+              <div role="alert" className="col-span-full flex flex-wrap items-center gap-3">
+                <p className="font-medium">Excluir {c.name} e todas as suas reservas?</p>
+                <Button size="sm" variant="danger" onClick={() => { onDelete(c.id); setConfirmingId(null) }}>Excluir</Button>
+                <Button size="sm" variant="secondary" onClick={() => setConfirmingId(null)}>Manter</Button>
               </div>
             ) : (
-              <button type="button" aria-label={`Excluir ${c.name}`} onClick={() => setConfirmingId(c.id)} className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 className="w-4 h-4" /></button>
+              <button type="button" aria-label={`Excluir ${c.name}`} onClick={() => setConfirmingId(c.id)} className="justify-self-start py-2 font-semibold text-danger underline underline-offset-4 decoration-danger/30 hover:decoration-danger">Excluir</button>
             )}
-          </td>
-        </tr>
-      ))}
-    </DataTable>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
