@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 
 export const labelCls = 'block font-medium mb-1.5'
 export const inputCls =
-  'scroll-mt-36 w-full h-12 px-3.5 rounded-lg border border-plum/50 bg-white text-plum placeholder:text-plum/65 focus:outline-3 focus:outline-offset-0 focus:outline-guava focus:border-plum'
+  'scroll-mt-36 w-full h-12 px-3.5 rounded-lg border border-ink/50 bg-white text-ink placeholder:text-ink/65 focus:outline-3 focus:outline-offset-0 focus:outline-caramel focus:border-ink'
 
 /** O `<label>` envolve o campo, então clicar no texto foca o campo e leitores de tela o anunciam. */
 export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -26,5 +26,5 @@ export function Input({ label, ...props }: InputProps) {
 
 export function ErrorMessage({ children }: { children: string }) {
   if (!children) return null
-  return <p role="alert" className="font-medium text-danger border-l-4 border-danger pl-3 py-1">{children}</p>
+  return <p role="alert" className="animate-nudge font-medium text-alert border-l-4 border-alert pl-3 py-1">{children}</p>
 }

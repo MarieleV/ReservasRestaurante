@@ -2,7 +2,6 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { ErrorMessage, Input } from '@/shared/components/form'
 import { Button } from '@/shared/components/ui'
 import type { ActionError, ClientInput } from '@/shared/types'
-import { AuthLayout } from '../components/AuthLayout'
 
 interface RegisterPageProps {
   onRegister: (data: ClientInput) => ActionError
@@ -28,7 +27,8 @@ export function RegisterPage({ onRegister, onBack }: RegisterPageProps) {
   }
 
   return (
-    <AuthLayout title="Crie sua conta">
+    <>
+      <h1 className="text-4xl font-bold tracking-tight mb-7">Crie sua conta</h1>
       <form onSubmit={handleSubmit} className="space-y-5">
         <Input label="Nome completo" autoComplete="name" {...field('name')} />
         <Input label="E-mail" type="email" autoComplete="email" {...field('email')} />
@@ -46,6 +46,6 @@ export function RegisterPage({ onRegister, onBack }: RegisterPageProps) {
           <Button variant="secondary" onClick={onBack} className="flex-1">Já tenho conta</Button>
         </div>
       </form>
-    </AuthLayout>
+    </>
   )
 }

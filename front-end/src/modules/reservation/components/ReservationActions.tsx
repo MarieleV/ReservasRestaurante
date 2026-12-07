@@ -12,7 +12,7 @@ export function ReservationActions({ reservation, onEdit, onCancel }: Reservatio
   return (
     <div className="flex flex-wrap gap-2">
       {reservation.status === 'pending' && <Button size="sm" variant="secondary" onClick={onEdit}>Editar</Button>}
-      <Button size="sm" variant="danger" onClick={onCancel}>Cancelar reserva</Button>
+      <Button size="sm" variant="quiet" onClick={onCancel}>Cancelar reserva</Button>
     </div>
   )
 }

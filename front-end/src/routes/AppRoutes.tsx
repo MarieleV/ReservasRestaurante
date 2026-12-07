@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminDashboard } from '@/modules/admin/pages/AdminDashboard'
+import { AuthLayout } from '@/modules/auth/components/AuthLayout'
 import { LandingPage } from '@/modules/auth/pages/LandingPage'
 import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
 import { ClientDashboard } from '@/modules/client/pages/ClientDashboard'
 import { ReservationFormPage } from '@/modules/reservation/pages/ReservationFormPage'
 import type { ActionError, Reservation } from '@/shared/types'
 import { useRestaurant } from '@/store/useRestaurant'
+import { useAnimatedNavigate } from './useAnimatedNavigate'
 
 export function AppRoutes() {
-  const navigate = useNavigate()
+  const navigate = useAnimatedNavigate()
   const restaurant = useRestaurant()
   const { currentUser, isAdmin, reservations } = restaurant
   const [editing, setEditing] = useState<Reservation | null>(null)
@@ -24,8 +26,10 @@ export function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/" element={isLoggedIn ? <Navigate to={home} replace /> : <LandingPage onLogin={restaurant.login} onRegister={() => navigate('/register')} />} />
-      <Route path="/register" element={<RegisterPage onRegister={data => goToClientOnSuccess(restaurant.registerClient(data))} onBack={() => navigate('/')} />} />
+      <Route element={<AuthLayout />}>
+        <Route path="/" element={isLoggedIn ? <Navigate to={home} replace /> : <LandingPage onLogin={restaurant.login} onRegister={() => navigate('/register')} />} />
+        <Route path="/register" element={<RegisterPage onRegister={data => goToClientOnSuccess(restaurant.registerClient(data))} onBack={() => navigate('/')} />} />
+      </Route>
 
       <Route path="/client" element={
         currentUser ? (
