@@ -21,3 +21,10 @@ export interface Reservation {
   notes: string
   createdAt: string
 }
+
+export type ClientInput = Omit<Client, 'id' | 'createdAt'>
+export type ProfileInput = Pick<Client, 'name' | 'phone'>
+export type ReservationInput = Pick<Reservation, 'date' | 'time' | 'guests' | 'notes'>
+
+/** Mensagem de erro para exibir ao usuário, ou `null` quando a operação deu certo. */
+export type ActionError = string | null
