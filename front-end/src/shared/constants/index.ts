@@ -1,14 +1,13 @@
-import { Client, Reservation } from '../types'
+import type { Client, Reservation } from '../types'
 
 export const ADMIN_EMAIL = 'admin@nobre.com'
 export const ADMIN_PASSWORD = 'admin123'
 
-export const TIMES = [
-  '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
-  '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00',
-]
+export const LUNCH_TIMES = ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30']
+export const DINNER_TIMES = ['19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00']
 
 export const MAX_PER_SLOT = 15
+export const MAX_GUESTS = 20
 
 export const SEED_CLIENTS: Client[] = [
   { id: 'c1', name: 'Ana Lima', email: 'ana@email.com', phone: '(11) 99001-2345', cpf: '123.456.789-00', password: '123456', createdAt: '2026-07-01T10:00:00Z' },

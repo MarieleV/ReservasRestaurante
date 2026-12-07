@@ -1,11 +1,12 @@
 {
-  "name": "figma-make-app",
+  "name": "reservas-restaurante-front-end",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "dev": "vite",
+    "typecheck": "tsc",
+    "build": "tsc && vite build",
     "preview": "vite preview",
     "format": "oxfmt"
   },

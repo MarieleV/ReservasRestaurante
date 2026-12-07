@@ -1,125 +1,83 @@
-import React from 'react'
-import { LogOut } from 'lucide-react'
-import { ReservationStatus } from '../types'
-import { serif } from '../utils'
+import { useState, type ReactNode } from 'react'
+import type { ReservationStatus } from '@/shared/types'
 
-export const inputCls =
-  'w-full px-4 py-3 rounded-xl border border-[#2A4033]/20 bg-white/60 text-[#1A1208] text-sm focus:bg-white focus:outline-none focus:border-[#2A4033] focus:ring-4 focus:ring-[#2A4033]/10 transition-all duration-300 placeholder:text-[#1A1208]/30'
-
-export function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <label className="block text-[11px] font-semibold text-[#2A4033]/70 uppercase tracking-[0.15em] mb-2 pl-1">
-      {children}
-    </label>
-  )
+const BUTTON_VARIANTS = {
+  primary: 'bg-carmine text-white border-carmine hover:bg-carmine-dark',
+  secondary: 'bg-transparent text-ink border-ink/40 hover:border-ink',
+  success: 'bg-leaf text-white border-leaf hover:bg-leaf-dark',
+  /** Saída discreta, como cancelar uma reserva. */
+  quiet: 'bg-transparent text-ink border-transparent underline underline-offset-4 decoration-ink/30 hover:decoration-ink',
+  /** Confirma algo que não dá para desfazer. */
+  danger: 'bg-ink text-white border-ink hover:bg-ink/85',
 }
 
-export function Button({
-  children,
-  type = 'button',
-  onClick,
-  disabled,
-  variant = 'primary',
-  size = 'md',
-  className = '',
-}: {
-  children: React.ReactNode
+const BUTTON_SIZES = {
+  sm: 'h-10 px-3.5',
+  md: 'h-12 px-5 text-lg',
+}
+
+interface ButtonProps {
+  children: ReactNode
   type?: 'button' | 'submit'
   onClick?: () => void
-  disabled?: boolean
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost'
-  size?: 'sm' | 'md'
+  variant?: keyof typeof BUTTON_VARIANTS
+  size?: keyof typeof BUTTON_SIZES
   className?: string
-}) {
-  const base = "font-semibold rounded-xl transition-all duration-300 flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
-  const variants = {
-    primary: "bg-[#2A4033] text-[#F5F0E8] hover:bg-[#1e2f25] hover:shadow-lg hover:shadow-[#2A4033]/20 border border-transparent",
-    secondary: "bg-[#E8E0D0] text-[#1A1208] hover:bg-[#DCD3C0] border border-transparent",
-    danger: "bg-red-50 text-red-600 border border-red-200 hover:bg-red-100",
-    ghost: "bg-transparent text-[#2A4033] hover:bg-[#2A4033]/10 border border-[#2A4033]/20",
-  }
-  const sizes = {
-    sm: "py-1.5 px-3 text-xs",
-    md: "w-full py-3 px-6 text-sm",
-  }
+}
+
+export function Button({ children, type = 'button', onClick, variant = 'primary', size = 'md', className = '' }: ButtonProps) {
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}>
+    <button type={type} onClick={onClick} className={`rounded-lg border font-semibold whitespace-nowrap transition duration-150 active:scale-95 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}>
       {children}
     </button>
   )
 }
 
+const STATUS: Record<ReservationStatus, { label: string; cls: string }> = {
+  pending: { label: 'A confirmar', cls: 'bg-caramel text-ink' },
+  confirmed: { label: 'Confirmada', cls: 'bg-leaf text-white' },
+  cancelled: { label: 'Cancelada', cls: 'bg-ink/10 text-ink' },
+}
+
 export function StatusBadge({ status }: { status: ReservationStatus }) {
-  const map: Record<ReservationStatus, { label: string; cls: string }> = {
-    pending: { label: 'Pendente', cls: 'bg-amber-100/50 text-amber-700 border-amber-200/50' },
-    confirmed: { label: 'Confirmada', cls: 'bg-emerald-100/50 text-emerald-700 border-emerald-200/50' },
-    cancelled: { label: 'Cancelada', cls: 'bg-red-100/50 text-red-600 border-red-200/50' },
-  }
-  const { label, cls } = map[status]
-  return (
-    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${cls}`}>
-      {label}
-    </span>
-  )
+  const [initialStatus] = useState(status)
+  const { label, cls } = STATUS[status]
+  // O "carimbo" só aparece quando a situação muda na frente da pessoa, não ao abrir a lista.
+  const stamp = status === initialStatus ? '' : 'animate-stamp'
+  return <span key={status} className={`inline-block px-2.5 py-0.5 rounded-md text-sm font-semibold whitespace-nowrap ${cls} ${stamp}`}>{label}</span>
 }
 
-export function NavBar({
-  isAdmin,
-  userName,
-  onLogout,
-}: {
-  isAdmin?: boolean
-  userName?: string
-  onLogout: () => void
-}) {
-  return (
-    <nav className="bg-[#2A4033] text-[#F5F0E8] shadow-md relative z-20">
-      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <span className="text-[#F5F0E8] text-2xl tracking-widest" style={{ ...serif, fontStyle: 'italic' }}>
-            Nobre
-          </span>
-          {isAdmin && (
-            <span className="hidden sm:block text-[#F5F0E8]/40 text-[10px] uppercase tracking-[0.2em] bg-[#1e2f25] px-2 py-1 rounded">
-              Admin
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-6">
-          {userName && <span className="hidden sm:block text-[#F5F0E8]/70 text-sm font-medium">{userName}</span>}
-          <button onClick={onLogout} className="flex items-center gap-2 text-xs font-semibold text-[#F5F0E8]/60 hover:text-[#F5F0E8] transition-colors">
-            Sair <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    </nav>
-  )
-}
-
-export function Tabs<T extends string>({
-  tabs,
-  active,
-  onChange,
-}: {
+interface HeaderProps<T extends string> {
   tabs: { id: T; label: string }[]
   active: T
-  onChange: (t: T) => void
-}) {
+  onChange: (tab: T) => void
+  userName: string
+  onLogout: () => void
+}
+
+export function Header<T extends string>({ tabs, active, onChange, userName, onLogout }: HeaderProps<T>) {
   return (
-    <div className="flex gap-4 border-b border-[#2A4033]/10">
-      {tabs.map(t => (
-        <button
-          key={t.id}
-          onClick={() => onChange(t.id)}
-          className={`pb-3 px-1 text-sm font-semibold transition-all duration-300 border-b-2 ${
-            active === t.id
-              ? 'border-[#2A4033] text-[#2A4033]'
-              : 'border-transparent text-[#1A1208]/40 hover:text-[#1A1208]/70'
-          }`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
+    <header className="bg-white">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 flex flex-wrap items-center gap-x-10">
+        <span className="text-3xl font-extrabold tracking-tight py-3 text-carmine">Nobre</span>
+        <nav aria-label="Principal" className="order-last sm:order-none w-full sm:w-auto flex gap-6">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              type="button"
+              aria-current={active === t.id ? 'page' : undefined}
+              onClick={() => onChange(t.id)}
+              className={`relative py-4 sm:py-6 text-lg font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-carmine after:origin-left after:transition-transform after:duration-300 ${active === t.id ? '' : 'text-ink/75 hover:text-ink after:scale-x-0'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-5 min-w-0">
+          <span className="hidden md:block truncate max-w-56">{userName}</span>
+          <button type="button" onClick={onLogout} className="py-3 font-semibold underline underline-offset-4 decoration-ink/30 hover:decoration-ink">Sair</button>
+        </div>
+      </div>
+    </header>
   )
 }

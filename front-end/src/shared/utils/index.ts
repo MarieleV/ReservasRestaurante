@@ -13,13 +13,30 @@ export function formatDate(d: string) {
   return `${day}/${m}/${y}`
 }
 
+/** Data de hoje (AAAA-MM-DD) no fuso do restaurante. Em UTC, o dia viraria às 21h. */
 export function todayStr() {
-  return new Date().toISOString().split('T')[0]
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
 }
 
-export function monthLabel(date: string) {
-  return new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short' })
+/** Ex.: "Quarta-feira, 10 de março". Inclui o ano quando não é o atual. */
+export function formatLongDate(date: string) {
+  const sameYear = date.slice(0, 4) === todayStr().slice(0, 4)
+  const text = new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: sameYear ? undefined : 'numeric',
+  })
+  // Espaços fixos entre dia e mês, para a linha nunca quebrar em "10 / de março".
+  const unbroken = text.replace(/(\d+) de (\S+)/, '$1\u00a0de\u00a0$2')
+  return unbroken.charAt(0).toUpperCase() + unbroken.slice(1)
 }
 
-// Exportamos a constante de fonte também, pois vários lugares a utilizam
-export const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const
+export function plural(count: number, singular: string, pluralForm: string) {
+  return `${count} ${count === 1 ? singular : pluralForm}`
+}

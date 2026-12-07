@@ -1,27 +1,109 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Gabarito', system-ui, sans-serif;
+
+  --color-carmine: #a62626; /* ações e toalha da mesa */
+  --color-carmine-dark: #861c1c;
+  --color-caramel: #d97724; /* painéis e pendências */
+  --color-cream: #faf7f2; /* fundo */
+  --color-ink: #1e1b18; /* texto */
+  --color-leaf: #2e7d32; /* só para confirmações */
+  --color-leaf-dark: #225e26;
+  --color-alert: #6b2a7a; /* erros: roxo, para não confundir com as ações em carmim */
+
+  --ease-settle: cubic-bezier(0.2, 0.9, 0.3, 1.15);
+
+  --animate-place: place 450ms var(--ease-settle) backwards;
+  --animate-serve: place 450ms 180ms var(--ease-settle) backwards;
+  --animate-turn-in: turn-in 1500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-count: count 280ms ease-out;
+  --animate-stamp: stamp 380ms var(--ease-settle);
+  --animate-nudge: nudge 320ms ease-out;
+
+  @keyframes place {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+
+  @keyframes turn-in {
+    from {
+      rotate: -75deg;
+      translate: 35% 35%;
+    }
+  }
+
+  @keyframes count {
+    from {
+      opacity: 0;
+      translate: 0 0.4em;
+    }
+  }
+
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 1.7;
+      rotate: -8deg;
+    }
+  }
+
+  @keyframes nudge {
+    25% {
+      translate: -6px 0;
+    }
+    60% {
+      translate: 5px 0;
+    }
+  }
+}
 
 @layer base {
   body {
-    font-family: 'DM Sans', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-cream text-ink antialiased;
   }
 
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(42, 64, 51, 0.2) transparent;
+  button:not(:disabled) {
+    cursor: pointer;
   }
 
-  *::-webkit-scrollbar {
-    width: 4px;
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
   }
+}
 
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
+/* Entre as páginas, a mesa da reserva viaja de um lugar ao outro. */
+@utility shared-table {
+  view-transition-name: table;
+}
 
-  *::-webkit-scrollbar-thumb {
-    background: rgba(42, 64, 51, 0.2);
-    border-radius: 2px;
+::view-transition-group(table) {
+  animation-duration: 600ms;
+  animation-timing-function: cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+/* Só a mesa nova aparece durante a viagem, para não haver duas sobrepostas. */
+::view-transition-old(table) {
+  display: none;
+}
+
+::view-transition-new(table) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -1,116 +1,94 @@
-import { useState, type FormEvent } from 'react'
-import { Plus, Calendar } from 'lucide-react'
-import type { Client, Reservation } from '../../../shared/types'
-import { serif } from '../../../shared/utils'
-import { Button, Label, NavBar, Tabs, inputCls } from '../../../shared/components/ui'
-import { ReservationCard } from '../../reservation/components/ReservationCard'
+import { useState } from 'react'
+import { NextReservation } from '@/modules/reservation/components/NextReservation'
+import { ReservationActions } from '@/modules/reservation/components/ReservationActions'
+import { ReservationRow } from '@/modules/reservation/components/ReservationRow'
+import { TableSetting } from '@/shared/components/TableSetting'
+import { Button, Header } from '@/shared/components/ui'
+import type { Client, ProfileInput, Reservation } from '@/shared/types'
+import { todayStr } from '@/shared/utils'
+import { ProfilePanel } from '../components/ProfilePanel'
 
-export function ClientDashboard({ client, reservations, onNewReservation, onEditReservation, onCancelReservation, onUpdateClient, onDeleteClient, onLogout }: any) {
-  const [tab, setTab] = useState<'reservations' | 'profile'>('reservations')
-  const [editProfile, setEditProfile] = useState(false)
-  const [profileForm, setProfileForm] = useState({ name: client.name, phone: client.phone })
-  const [profileError, setProfileError] = useState('')
-  const [deleteConfirm, setDeleteConfirm] = useState(false)
+type Tab = 'reservations' | 'profile'
 
-  const sorted = [...reservations].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const active = sorted.filter(r => r.status !== 'cancelled')
-  const past = sorted.filter(r => r.status === 'cancelled')
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'reservations', label: 'Reservas' },
+  { id: 'profile', label: 'Perfil' },
+]
 
-  const saveProfile = (e: FormEvent) => {
-    e.preventDefault()
-    if (!profileForm.name.trim()) return setProfileError('Nome é obrigatório.')
-    onUpdateClient(client.id, { name: profileForm.name, phone: profileForm.phone })
-    setEditProfile(false)
-  }
+interface ClientDashboardProps {
+  client: Client
+  reservations: Reservation[]
+  onNewReservation: () => void
+  onEditReservation: (reservation: Reservation) => void
+  onCancelReservation: (id: string) => void
+  onUpdateProfile: (data: ProfileInput) => void
+  onDeleteAccount: () => void
+  onLogout: () => void
+}
+
+export function ClientDashboard({ client, reservations, onNewReservation, onEditReservation, onCancelReservation, onUpdateProfile, onDeleteAccount, onLogout }: ClientDashboardProps) {
+  const [tab, setTab] = useState<Tab>('reservations')
+
+  const today = todayStr()
+  const isUpcoming = (r: Reservation) => r.status !== 'cancelled' && r.date >= today
+  const byDate = [...reservations].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+  const [next, ...later] = byDate.filter(isUpcoming)
+  const history = byDate.filter(r => !isUpcoming(r)).reverse()
+
+  const actionsFor = (r: Reservation) => ({
+    reservation: r,
+    onEdit: () => onEditReservation(r),
+    onCancel: () => onCancelReservation(r.id),
+  })
 
   return (
-    <div className="min-h-screen bg-[#F5F0E8]">
-      <NavBar userName={client.name} onLogout={onLogout} />
-
-      <div className="max-w-4xl mx-auto px-6 py-10">
-        <div className="mb-8"><Tabs tabs={[{ id: 'reservations', label: 'Minhas Reservas' }, { id: 'profile', label: 'Meu Perfil' }]} active={tab} onChange={setTab} /></div>
+    <>
+      <Header tabs={TABS} active={tab} onChange={setTab} userName={client.name} onLogout={onLogout} />
+      <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
+        {tab === 'profile' && <ProfilePanel client={client} onUpdate={onUpdateProfile} onDelete={onDeleteAccount} />}
 
         {tab === 'reservations' && (
-          <div className="animate-in fade-in slide-in-from-bottom-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-              <div>
-                <h2 className="text-3xl text-[#1A1208] font-semibold" style={serif}>Reservas</h2>
-                <p className="text-sm text-[#1A1208]/50 mt-1">{active.length} reserva(s) ativa(s)</p>
-              </div>
-              <Button onClick={onNewReservation} className="w-full sm:w-auto"><Plus className="w-4 h-4"/> Nova reserva</Button>
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
+              <h1 className="text-4xl font-bold tracking-tight">{next ? 'Sua próxima reserva' : 'Suas reservas'}</h1>
+              {next && <Button onClick={onNewReservation}>Reservar mesa</Button>}
             </div>
 
-            {active.length === 0 && (
-              <div className="text-center py-24 bg-white/50 rounded-3xl border border-[#2A4033]/5 border-dashed">
-                <Calendar className="w-12 h-12 text-[#2A4033]/20 mx-auto mb-4" />
-                <p className="text-[#1A1208]/50 mb-4">Você ainda não tem reservas ativas.</p>
-                <button onClick={onNewReservation} className="text-sm text-[#B85C38] font-bold hover:underline underline-offset-4">Fazer primeira reserva</button>
-              </div>
+            {next ? (
+              <NextReservation {...actionsFor(next)} />
+            ) : (
+              <section className="bg-white rounded-3xl overflow-hidden grid md:grid-cols-[1fr_20rem]">
+                <div className="p-6 sm:p-9 self-center">
+                  <h2 className="text-2xl font-bold">Nenhuma mesa reservada</h2>
+                  <p className="mt-1 mb-5 text-ink/80">Escolha o dia, o horário e quantas pessoas vêm.</p>
+                  <Button onClick={onNewReservation}>Reservar mesa</Button>
+                </div>
+                <div className="bg-caramel p-4 grid place-items-center order-first md:order-none">
+                  <TableSetting guests={2} className="shared-table size-44 md:size-64" />
+                </div>
+              </section>
             )}
 
-            <div className="grid gap-4">
-              {active.map(r => <ReservationCard key={r.id} r={r} onEdit={() => onEditReservation(r)} onCancel={() => onCancelReservation(r.id)} showActions />)}
-            </div>
-
-            {past.length > 0 && (
-              <div className="mt-12">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px bg-[#2A4033]/10 flex-1"></div>
-                  <span className="text-[11px] font-bold text-[#1A1208]/40 uppercase tracking-widest">Histórico Cancelado</span>
-                  <div className="h-px bg-[#2A4033]/10 flex-1"></div>
-                </div>
-                <div className="grid gap-4 opacity-70 hover:opacity-100 transition-opacity">
-                  {past.map(r => <ReservationCard key={r.id} r={r} />)}
-                </div>
-              </div>
+            {later.length > 0 && (
+              <section className="mt-12">
+                <h2 className="text-2xl font-bold">Depois dessa</h2>
+                <ul className="mt-2 divide-y divide-ink/15">
+                  {later.map(r => <ReservationRow key={r.id} reservation={r}><ReservationActions {...actionsFor(r)} /></ReservationRow>)}
+                </ul>
+              </section>
             )}
-          </div>
-        )}
 
-        {tab === 'profile' && (
-          <div className="max-w-md animate-in fade-in slide-in-from-bottom-2">
-            <h2 className="text-3xl text-[#1A1208] mb-8 font-semibold" style={serif}>Meu Perfil</h2>
-            <div className="bg-white rounded-3xl border border-[#2A4033]/10 p-8 shadow-sm">
-              {!editProfile ? (
-                <div>
-                  <div className="space-y-6 mb-8">
-                    {[{ l: 'Nome', v: client.name }, { l: 'E-mail', v: client.email }, { l: 'Telefone', v: client.phone }, { l: 'CPF', v: client.cpf }].map(f => (
-                      <div key={f.l}>
-                        <div className="text-[11px] font-bold text-[#2A4033]/50 uppercase tracking-[0.15em] mb-1">{f.l}</div>
-                        <div className="text-base text-[#1A1208]">{f.v}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="pt-6 border-t border-[#2A4033]/10 flex flex-col gap-3">
-                    <Button variant="secondary" onClick={() => setEditProfile(true)}>Editar informações</Button>
-                    {!deleteConfirm ? (
-                      <Button variant="danger" onClick={() => setDeleteConfirm(true)}>Excluir conta</Button>
-                    ) : (
-                      <div className="bg-red-50 p-4 rounded-xl border border-red-100">
-                        <span className="block text-sm text-red-800 font-semibold mb-3 text-center">Tem certeza? Esta ação é irreversível.</span>
-                        <div className="flex gap-2">
-                          <Button variant="danger" onClick={() => onDeleteClient(client.id)}>Sim, excluir</Button>
-                          <Button variant="secondary" onClick={() => setDeleteConfirm(false)}>Cancelar</Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={saveProfile} className="space-y-5">
-                  <div><Label>Nome completo</Label><input className={inputCls} value={profileForm.name} onChange={e => setProfileForm(p => ({ ...p, name: e.target.value }))} required /></div>
-                  <div><Label>Telefone</Label><input className={inputCls} value={profileForm.phone} onChange={e => setProfileForm(p => ({ ...p, phone: e.target.value }))} /></div>
-                  {profileError && <p className="text-sm text-red-600">{profileError}</p>}
-                  <div className="flex gap-3 pt-4">
-                    <Button type="submit">Salvar</Button>
-                    <Button variant="secondary" onClick={() => { setEditProfile(false); setProfileError(''); }}>Cancelar</Button>
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>
+            {history.length > 0 && (
+              <section className="mt-12">
+                <h2 className="text-2xl font-bold">Anteriores e canceladas</h2>
+                <ul className="mt-2 divide-y divide-ink/15">
+                  {history.map(r => <ReservationRow key={r.id} reservation={r} />)}
+                </ul>
+              </section>
+            )}
+          </>
         )}
-      </div>
-    </div>
+      </main>
+    </>
   )
 }
