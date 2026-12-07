@@ -1,39 +1,30 @@
 import type { ComponentProps, ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
 
+export const labelCls = 'block font-medium mb-1.5'
 export const inputCls =
-  'w-full px-4 py-3 rounded-xl border border-brand/20 bg-white/60 text-ink text-sm focus:bg-white focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-300 placeholder:text-ink/30'
-
-interface FieldProps {
-  label: ReactNode
-  icon?: LucideIcon
-  children: ReactNode
-}
+  'scroll-mt-36 w-full h-12 px-3.5 rounded-lg border border-plum/50 bg-white text-plum placeholder:text-plum/65 focus:outline-3 focus:outline-offset-0 focus:outline-guava focus:border-plum'
 
 /** O `<label>` envolve o campo, então clicar no texto foca o campo e leitores de tela o anunciam. */
-export function Field({ label, icon: Icon, children }: FieldProps) {
+export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-[11px] font-semibold text-brand/70 uppercase tracking-[0.15em] mb-2 pl-1">{label}</span>
-      <span className="block relative">
-        {Icon && <Icon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-brand/40" />}
-        {children}
-      </span>
+      <span className={labelCls}>{label}</span>
+      {children}
     </label>
   )
 }
 
-type InputProps = Omit<ComponentProps<'input'>, 'className'> & Pick<FieldProps, 'label' | 'icon'>
+type InputProps = Omit<ComponentProps<'input'>, 'className'> & { label: ReactNode }
 
-export function Input({ label, icon, ...props }: InputProps) {
+export function Input({ label, ...props }: InputProps) {
   return (
-    <Field label={label} icon={icon}>
-      <input className={`${inputCls} ${icon ? 'pl-12' : ''}`} {...props} />
+    <Field label={label}>
+      <input className={inputCls} {...props} />
     </Field>
   )
 }
 
 export function ErrorMessage({ children }: { children: string }) {
   if (!children) return null
-  return <p role="alert" className="text-sm text-red-600 bg-red-50/50 border border-red-200 rounded-xl px-4 py-3">{children}</p>
+  return <p role="alert" className="font-medium text-danger border-l-4 border-danger pl-3 py-1">{children}</p>
 }

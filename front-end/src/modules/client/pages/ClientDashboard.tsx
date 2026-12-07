@@ -1,9 +1,19 @@
 import { useState } from 'react'
-import { Calendar, Plus } from 'lucide-react'
-import { ReservationCard } from '@/modules/reservation/components/ReservationCard'
-import { Button, NavBar, Tabs } from '@/shared/components/ui'
+import { NextReservation } from '@/modules/reservation/components/NextReservation'
+import { ReservationActions } from '@/modules/reservation/components/ReservationActions'
+import { ReservationRow } from '@/modules/reservation/components/ReservationRow'
+import { TableSetting } from '@/shared/components/TableSetting'
+import { Button, Header } from '@/shared/components/ui'
 import type { Client, ProfileInput, Reservation } from '@/shared/types'
+import { todayStr } from '@/shared/utils'
 import { ProfilePanel } from '../components/ProfilePanel'
+
+type Tab = 'reservations' | 'profile'
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'reservations', label: 'Reservas' },
+  { id: 'profile', label: 'Perfil' },
+]
 
 interface ClientDashboardProps {
   client: Client
@@ -17,58 +27,68 @@ interface ClientDashboardProps {
 }
 
 export function ClientDashboard({ client, reservations, onNewReservation, onEditReservation, onCancelReservation, onUpdateProfile, onDeleteAccount, onLogout }: ClientDashboardProps) {
-  const [tab, setTab] = useState<'reservations' | 'profile'>('reservations')
+  const [tab, setTab] = useState<Tab>('reservations')
 
-  const sorted = [...reservations].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const active = sorted.filter(r => r.status !== 'cancelled')
-  const cancelled = sorted.filter(r => r.status === 'cancelled')
+  const today = todayStr()
+  const isUpcoming = (r: Reservation) => r.status !== 'cancelled' && r.date >= today
+  const byDate = [...reservations].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+  const [next, ...later] = byDate.filter(isUpcoming)
+  const history = byDate.filter(r => !isUpcoming(r)).reverse()
+
+  const actionsFor = (r: Reservation) => ({
+    reservation: r,
+    onEdit: () => onEditReservation(r),
+    onCancel: () => onCancelReservation(r.id),
+  })
 
   return (
-    <div className="min-h-screen bg-cream">
-      <NavBar userName={client.name} onLogout={onLogout} />
-
-      <div className="max-w-4xl mx-auto px-6 py-10">
-        <div className="mb-8"><Tabs tabs={[{ id: 'reservations', label: 'Minhas Reservas' }, { id: 'profile', label: 'Meu Perfil' }]} active={tab} onChange={setTab} /></div>
-
+    <>
+      <Header tabs={TABS} active={tab} onChange={setTab} userName={client.name} onLogout={onLogout} />
+      <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
         {tab === 'profile' && <ProfilePanel client={client} onUpdate={onUpdateProfile} onDelete={onDeleteAccount} />}
 
         {tab === 'reservations' && (
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-              <div>
-                <h2 className="text-3xl text-ink font-semibold font-serif">Reservas</h2>
-                <p className="text-sm text-ink/50 mt-1">{active.length} reserva(s) ativa(s)</p>
-              </div>
-              <Button onClick={onNewReservation} className="sm:w-auto"><Plus className="w-4 h-4" /> Nova reserva</Button>
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
+              <h1 className="text-4xl font-bold tracking-tight">{next ? 'Sua próxima reserva' : 'Suas reservas'}</h1>
+              {next && <Button onClick={onNewReservation}>Reservar mesa</Button>}
             </div>
 
-            {active.length === 0 && (
-              <div className="text-center py-24 bg-white/50 rounded-3xl border border-brand/5 border-dashed">
-                <Calendar className="w-12 h-12 text-brand/20 mx-auto mb-4" />
-                <p className="text-ink/50 mb-4">Você ainda não tem reservas ativas.</p>
-                <button type="button" onClick={onNewReservation} className="text-sm text-accent font-bold hover:underline underline-offset-4">Fazer primeira reserva</button>
-              </div>
+            {next ? (
+              <NextReservation {...actionsFor(next)} />
+            ) : (
+              <section className="bg-white rounded-3xl overflow-hidden grid md:grid-cols-[1fr_20rem]">
+                <div className="p-6 sm:p-9 self-center">
+                  <h2 className="text-2xl font-bold">Nenhuma mesa reservada</h2>
+                  <p className="mt-1 mb-5 text-plum/80">Escolha o dia, o horário e quantas pessoas vêm.</p>
+                  <Button onClick={onNewReservation}>Reservar mesa</Button>
+                </div>
+                <div className="bg-guava order-first md:order-none">
+                  <TableSetting guests={2} className="w-full h-44 md:h-72" />
+                </div>
+              </section>
             )}
 
-            <div className="grid gap-4">
-              {active.map(r => <ReservationCard key={r.id} reservation={r} onEdit={() => onEditReservation(r)} onCancel={() => onCancelReservation(r.id)} />)}
-            </div>
-
-            {cancelled.length > 0 && (
-              <div className="mt-12">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px bg-brand/10 flex-1" />
-                  <span className="text-[11px] font-bold text-ink/40 uppercase tracking-widest">Histórico Cancelado</span>
-                  <div className="h-px bg-brand/10 flex-1" />
-                </div>
-                <div className="grid gap-4 opacity-70 hover:opacity-100 transition-opacity">
-                  {cancelled.map(r => <ReservationCard key={r.id} reservation={r} />)}
-                </div>
-              </div>
+            {later.length > 0 && (
+              <section className="mt-12">
+                <h2 className="text-2xl font-bold">Depois dessa</h2>
+                <ul className="mt-2 divide-y divide-plum/15">
+                  {later.map(r => <ReservationRow key={r.id} reservation={r}><ReservationActions {...actionsFor(r)} /></ReservationRow>)}
+                </ul>
+              </section>
             )}
-          </div>
+
+            {history.length > 0 && (
+              <section className="mt-12">
+                <h2 className="text-2xl font-bold">Anteriores e canceladas</h2>
+                <ul className="mt-2 divide-y divide-plum/15">
+                  {history.map(r => <ReservationRow key={r.id} reservation={r} />)}
+                </ul>
+              </section>
+            )}
+          </>
         )}
-      </div>
-    </div>
+      </main>
+    </>
   )
 }

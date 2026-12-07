@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Calendar, Clock, Users } from 'lucide-react'
 import { ErrorMessage, Field, Input, inputCls } from '@/shared/components/form'
-import { FormPage } from '@/shared/components/FormPage'
+import { TableSetting } from '@/shared/components/TableSetting'
 import { Button } from '@/shared/components/ui'
-import { DINNER_TIMES, LUNCH_TIMES } from '@/shared/constants'
 import type { ActionError, ReservationInput } from '@/shared/types'
-import { todayStr } from '@/shared/utils'
+import { formatLongDate, todayStr } from '@/shared/utils'
+import { GuestPicker } from '../components/GuestPicker'
+import { TimePicker } from '../components/TimePicker'
 
 interface ReservationFormPageProps {
   /** Reserva em edição. Sem ela, o formulário cria uma nova. */
@@ -27,32 +27,35 @@ export function ReservationFormPage({ initial, onSubmit, onBack }: ReservationFo
   }
 
   return (
-    <FormPage title={initial ? 'Editar Reserva' : 'Nova Reserva'} backLabel="Voltar" onBack={onBack}>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <Input label="Data" icon={Calendar} type="date" value={date} min={todayStr()} onChange={e => { setDate(e.target.value); setError('') }} required />
-          <Field label="Horário" icon={Clock}>
-            <select className={`${inputCls} pl-12 appearance-none`} value={time} onChange={e => { setTime(e.target.value); setError('') }}>
-              <optgroup label="Almoço">{LUNCH_TIMES.map(t => <option key={t}>{t}</option>)}</optgroup>
-              <optgroup label="Jantar">{DINNER_TIMES.map(t => <option key={t}>{t}</option>)}</optgroup>
-            </select>
-          </Field>
+    <div className="min-h-screen lg:grid lg:grid-cols-[1fr_1.15fr]">
+      <header className="bg-guava px-5 sm:px-8 lg:px-12 py-3 lg:py-12 flex lg:flex-col items-center lg:items-start justify-between gap-4 lg:h-screen sticky top-0 z-10">
+        <div aria-live="polite">
+          <p className="text-3xl sm:text-4xl lg:text-6xl font-extrabold tracking-tight leading-none">Mesa para {guests || '…'}</p>
+          <p className="mt-2 lg:mt-4 text-base lg:text-2xl font-medium">{date ? `${formatLongDate(date)}, às ${time}` : 'Escolha a data'}</p>
         </div>
+        <TableSetting guests={guests} className="size-20 sm:size-24 shrink-0 lg:shrink lg:w-full lg:h-auto lg:min-h-0 lg:flex-1" />
+      </header>
 
-        <Input label="Número de pessoas" icon={Users} type="number" min={1} max={20} value={guests} onChange={e => setGuests(Number(e.target.value))} required />
-
-        <Field label={<>Observações <span className="normal-case text-xs font-normal text-ink/40 ml-1">(opcional)</span></>}>
-          <textarea className={`${inputCls} resize-none h-24`} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Alergias, comemorações, preferências..." />
-        </Field>
-
-        <div className="text-xs text-brand/70 bg-brand/5 rounded-xl px-4 py-3 border border-brand/10 flex gap-3 items-center">
-          <Clock className="w-5 h-5 flex-shrink-0" />
-          <span>Segunda a Sexta<br />Almoço: 12h–14h30 · Jantar: 19h–22h</span>
+      <main className="px-5 sm:px-8 lg:px-16 py-8 lg:py-12">
+        <div className="max-w-xl">
+          <h1 className="text-4xl font-bold tracking-tight mb-7">{initial ? 'Editar reserva' : 'Reservar mesa'}</h1>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid sm:grid-cols-2 gap-6">
+              <Input label="Data" type="date" value={date} min={todayStr()} onChange={e => { setDate(e.target.value); setError('') }} required />
+              <GuestPicker value={guests} onChange={setGuests} />
+            </div>
+            <TimePicker value={time} onChange={t => { setTime(t); setError('') }} />
+            <Field label="Observações (opcional)">
+              <textarea className={`${inputCls} block min-h-24 py-3 resize-none`} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Alergias, aniversário, cadeira de bebê" />
+            </Field>
+            <ErrorMessage>{error}</ErrorMessage>
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit">{initial ? 'Salvar alterações' : 'Reservar mesa'}</Button>
+              <Button variant="secondary" onClick={onBack}>Voltar</Button>
+            </div>
+          </form>
         </div>
-
-        <ErrorMessage>{error}</ErrorMessage>
-        <div className="pt-2"><Button type="submit">{initial ? 'Salvar alterações' : 'Confirmar reserva'}</Button></div>
-      </form>
-    </FormPage>
+      </main>
+    </div>
   )
 }
