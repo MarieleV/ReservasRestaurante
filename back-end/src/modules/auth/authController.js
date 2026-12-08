@@ -1,32 +1,20 @@
-const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
-const pool = require('../config/db');
-const config = require('../config/config');
+const jwt = require('jsonwebtoken');
+const env = require('../../config/env');
+const HttpError = require('../../errors/HttpError');
+const Usuario = require('../usuarios/usuarioModel');
 
 exports.login = async (req, res) => {
-    const { email, senha } = req.body;
+  const { email, senha } = req.body ?? {};
+  if (typeof email !== 'string' || typeof senha !== 'string' || !email || !senha) {
+    throw new HttpError(400, 'Informe e-mail e senha.');
+  }
 
-    try {
-        const [rows] = await pool.query('SELECT * FROM Usuario WHERE email_Usuario = ?', [email]);
+  const usuario = await Usuario.buscarCredenciais(email);
+  const senhaValida = usuario && (await bcrypt.compare(senha, usuario.senhaHash));
+  // A mesma mensagem nos dois casos, para não revelar quais e-mails têm conta.
+  if (!senhaValida) throw new HttpError(401, 'E-mail ou senha incorretos.');
 
-        if (rows.length === 0) {
-            return res.status(401).json({ message: 'Email não encontrado' });
-        }
-
-        const usuario = rows[0];
-        const senhaValida = await bcrypt.compare(senha, usuario.senha_Usuario);
-
-        if (!senhaValida) {
-            return res.status(401).json({ message: 'Senha inválida' });
-        }
-
-        // Gera o token JWT com o ID do usuário (usuario.id)
-        const token = jwt.sign({ id: usuario.id }, config.jwtSecret, { expiresIn: '1h' });
-
-        // Retorna o token E o ID do usuário no sucesso do login
-        res.json({ message: 'Login realizado com sucesso', token, userId: usuario.id });
-    } catch (error) {
-        console.error('Erro no login:', error);
-        res.status(500).json({ message: 'Erro no servidor' });
-    }
+  const token = jwt.sign({ id: usuario.id }, env.jwtSecret, { expiresIn: '1h' });
+  res.json({ token, userId: usuario.id });
 };
