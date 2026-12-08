@@ -1,41 +1,24 @@
-require('dotenv').config();
 const express = require('express');
+const authRoutes = require('./modules/auth/authRoutes');
+const clienteRoutes = require('./modules/clientes/clienteRoutes');
+const reservaRoutes = require('./modules/reservas/reservaRoutes');
+const usuarioRoutes = require('./modules/usuarios/usuarioRoutes');
+const errorMiddleware = require('./middlewares/errorMiddleware');
+const HttpError = require('./errors/HttpError');
+
 const app = express();
 
-const clienteRoutes = require('./src/modules/clientes/clienteRoutes');
-const reservaRoutes = require('./src/modules/reservas/reservaRoutes');
-const authRoutes = require('./src/modules/auth/authRoutes');
-const usuarioRoutes = require('./src/modules/usuarios/usuarioRoutes'); 
+app.disable('x-powered-by');
+app.use(express.json());
 
-// Middleware para servir arquivos estáticos (HTML, CSS, JS, imagens)
-app.use(express.static('public'));
-
-// Middlewares
-app.use(express.json()); // Middleware para processar o corpo das requisições como JSON
-
-// Verificando o corpo da requisição antes das rotas
-app.use((req, res, next) => {
-  console.log('Corpo da requisição:', req.body);
-  next();
-});
-
-// Rotas
+app.use('/api/auth', authRoutes);
 app.use('/api/clientes', clienteRoutes);
 app.use('/api/reservas', reservaRoutes);
-app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', usuarioRoutes);
 
-// Middleware de erro
-const errorMiddleware = require('./middlewares/errorMiddleware');
+app.use(() => {
+  throw new HttpError(404, 'Rota não encontrada.');
+});
 app.use(errorMiddleware);
 
-// Redirecionar raiz para index.html
-app.get('/', (req, res) => {
-  res.sendFile(__dirname + '/public/index.html');
-});
-
-// Servidor
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
-});
+module.exports = app;

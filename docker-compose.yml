@@ -1,0 +1,23 @@
+# Banco de dados para desenvolvimento local.
+name: reservas-restaurante
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: nobre
+      POSTGRES_PASSWORD: nobre
+      POSTGRES_DB: nobre
+    ports:
+      # 5433 evita conflito com um PostgreSQL já instalado na máquina.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nobre -d nobre']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:

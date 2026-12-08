@@ -1,40 +1,37 @@
-const db = require('../../../config/db');
+const db = require('../../config/db');
 
 const Cliente = {
-  criar: async (idUsuario) => {
-    const [result] = await db.execute(
-      'INSERT INTO Cliente (id_Usuario) VALUES (?) RETURNING id',
-      [idUsuario]
-    );
-    return result[0].id;
+  async criar(usuarioId) {
+    const { rows } = await db.query('INSERT INTO clientes (usuario_id) VALUES ($1) RETURNING id', [usuarioId]);
+    return rows[0].id;
   },
 
-  listarTodos: async () => {
-    const [rows] = await db.execute(`
-      SELECT
-        C.id,
-        U.nome_Usuario,
-        U.email_Usuario,
-        U.cpf_Usuario,
-        U.telefone_Usuario,
-        COUNT(CASE WHEN R.status_Reserva = 'pendente' OR R.status_Reserva = 'confirmada' THEN R.id END) AS reservas_ativas
-      FROM
-        Cliente AS C
-      INNER JOIN
-        Usuario AS U ON C.id_Usuario = U.id
-      LEFT JOIN 
-        Reserva AS R ON C.id = R.Cliente_id
-      GROUP BY
-        C.id, U.nome_Usuario, U.email_Usuario, U.cpf_Usuario, U.telefone_Usuario
-      ORDER BY
-        U.nome_Usuario;
+  async buscarPorUsuario(usuarioId) {
+    const { rows } = await db.query('SELECT id FROM clientes WHERE usuario_id = $1', [usuarioId]);
+    return rows[0];
+  },
+
+  async listarTodos() {
+    const { rows } = await db.query(`
+      SELECT c.id, u.nome, u.email, u.cpf, u.telefone, c.criado_em AS "criadoEm",
+             COUNT(r.id) FILTER (WHERE r.status <> 'cancelada')::int AS "reservasAtivas"
+      FROM clientes c
+      JOIN usuarios u ON u.id = c.usuario_id
+      LEFT JOIN reservas r ON r.cliente_id = c.id
+      GROUP BY c.id, u.id
+      ORDER BY u.nome
     `);
     return rows;
   },
 
-  excluir: async (id) => {
-    await db.execute('DELETE FROM Cliente WHERE id = ?', [id]);
-  }
+  /** Exclui o usuário dono do cadastro; o cliente e as reservas saem em cascata. */
+  async excluir(id) {
+    const { rowCount } = await db.query(
+      'DELETE FROM usuarios WHERE id = (SELECT usuario_id FROM clientes WHERE id = $1)',
+      [id],
+    );
+    return rowCount > 0;
+  },
 };
 
 module.exports = Cliente;

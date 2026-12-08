@@ -1,0 +1,41 @@
+# API do Restaurante Nobre
+
+Node.js, Express e PostgreSQL. Precisa do Node.js 22.12 ou mais recente e do Docker.
+
+## Como rodar
+
+1. Na raiz do repositório, suba o banco:
+
+   ```bash
+   docker compose up -d --wait
+   ```
+
+2. Em `back-end`, copie `.env.example` para `.env` e preencha `JWT_SECRET` (o comando para gerar está no arquivo).
+
+3. Instale, crie as tabelas e inicie:
+
+   ```bash
+   npm install
+   npm run db:migrate
+   npm run db:seed
+   npm run dev
+   ```
+
+A API responde em `http://localhost:3000/api`.
+
+## Scripts
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Inicia e reinicia a cada alteração |
+| `npm start` | Inicia sem observar alterações |
+| `npm run db:migrate` | Aplica as migrations pendentes |
+| `npm run db:rollback` | Desfaz a última migration |
+| `npm run db:seed` | Insere dados fictícios, somente em banco local |
+
+## Contas fictícias do seed
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Administrador | `admin@nobre.com` | `admin123` |
+| Cliente | `ana@email.com` | `123456` |
