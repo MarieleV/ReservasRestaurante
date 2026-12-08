@@ -34,11 +34,29 @@ export function ClientsPanel({ clients, reservations, onDelete }: ClientsPanelPr
             {confirmingId === c.id ? (
               <div role="alert" className="col-span-full flex flex-wrap items-center gap-3">
                 <p className="font-medium">Excluir {c.name} e todas as suas reservas?</p>
-                <Button size="sm" variant="danger" onClick={() => { onDelete(c.id); setConfirmingId(null) }}>Excluir</Button>
-                <Button size="sm" variant="secondary" onClick={() => setConfirmingId(null)}>Manter</Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    onDelete(c.id)
+                    setConfirmingId(null)
+                  }}
+                >
+                  Excluir
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setConfirmingId(null)}>
+                  Manter
+                </Button>
               </div>
             ) : (
-              <button type="button" aria-label={`Excluir ${c.name}`} onClick={() => setConfirmingId(c.id)} className="justify-self-start py-2 font-semibold underline underline-offset-4 decoration-ink/30 hover:decoration-ink">Excluir</button>
+              <button
+                type="button"
+                aria-label={`Excluir ${c.name}`}
+                onClick={() => setConfirmingId(c.id)}
+                className="justify-self-start py-2 font-semibold underline underline-offset-4 decoration-ink/30 hover:decoration-ink"
+              >
+                Excluir
+              </button>
             )}
           </li>
         ))}

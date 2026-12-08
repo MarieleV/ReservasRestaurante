@@ -4,7 +4,14 @@ const env = require('../src/config/env');
 const db = require('../src/config/db');
 
 const USUARIOS = [
-  { nome: 'Administração', email: 'admin@nobre.com', telefone: null, cpf: '00000000000', senha: 'admin123', cargo: 'Gerente' },
+  {
+    nome: 'Administração',
+    email: 'admin@nobre.com',
+    telefone: null,
+    cpf: '00000000000',
+    senha: 'admin123',
+    cargo: 'Gerente',
+  },
   { nome: 'Ana Lima', email: 'ana@email.com', telefone: '(11) 99001-2345', cpf: '12345678900', senha: '123456' },
   { nome: 'Bruno Mendes', email: 'bruno@email.com', telefone: '(21) 98765-4321', cpf: '98765432100', senha: '123456' },
   { nome: 'Carla Souza', email: 'carla@email.com', telefone: '(31) 97777-8888', cpf: '11122233344', senha: '123456' },
