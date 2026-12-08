@@ -1,0 +1,32 @@
+import { describe, expect, it, vi } from 'vitest'
+import { formatDate, formatLongDate, load, plural, todayStr } from '.'
+
+const NBSP = '\u00a0'
+
+describe('todayStr', () => {
+  it('usa o dia de São Paulo, não o de UTC', () => {
+    vi.useFakeTimers({ now: new Date('2027-03-10T01:30:00Z') }) // 22h30 do dia 9 em São Paulo
+    expect(todayStr()).toBe('2027-03-09')
+  })
+})
+
+describe('formatLongDate', () => {
+  it('omite o ano atual e mostra os demais', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-15T12:00:00Z') })
+    expect(formatLongDate('2027-03-10')).toBe(`Quarta-feira, 10${NBSP}de${NBSP}março`)
+    expect(formatLongDate('2028-03-10')).toBe(`Sexta-feira, 10${NBSP}de${NBSP}março de 2028`)
+  })
+})
+
+describe('load', () => {
+  it('devolve o padrão quando o valor salvo está corrompido', () => {
+    localStorage.setItem('chave', '{quebrado')
+    expect(load('chave', ['padrão'])).toEqual(['padrão'])
+  })
+})
+
+it('formata datas curtas e plurais', () => {
+  expect(formatDate('2027-03-10')).toBe('10/03/2027')
+  expect(plural(1, 'pessoa', 'pessoas')).toBe('1 pessoa')
+  expect(plural(2, 'pessoa', 'pessoas')).toBe('2 pessoas')
+})

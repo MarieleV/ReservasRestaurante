@@ -6,7 +6,8 @@ const BUTTON_VARIANTS = {
   secondary: 'bg-transparent text-ink border-ink/40 hover:border-ink',
   success: 'bg-leaf text-white border-leaf hover:bg-leaf-dark',
   /** Saída discreta, como cancelar uma reserva. */
-  quiet: 'bg-transparent text-ink border-transparent underline underline-offset-4 decoration-ink/30 hover:decoration-ink',
+  quiet:
+    'bg-transparent text-ink border-transparent underline underline-offset-4 decoration-ink/30 hover:decoration-ink',
   /** Confirma algo que não dá para desfazer. */
   danger: 'bg-ink text-white border-ink hover:bg-ink/85',
 }
@@ -25,9 +26,20 @@ interface ButtonProps {
   className?: string
 }
 
-export function Button({ children, type = 'button', onClick, variant = 'primary', size = 'md', className = '' }: ButtonProps) {
+export function Button({
+  children,
+  type = 'button',
+  onClick,
+  variant = 'primary',
+  size = 'md',
+  className = '',
+}: ButtonProps) {
   return (
-    <button type={type} onClick={onClick} className={`rounded-lg border font-semibold whitespace-nowrap transition duration-150 active:scale-95 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}>
+    <button
+      type={type}
+      onClick={onClick}
+      className={`rounded-lg border font-semibold whitespace-nowrap transition duration-150 active:scale-95 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
+    >
       {children}
     </button>
   )
@@ -44,7 +56,14 @@ export function StatusBadge({ status }: { status: ReservationStatus }) {
   const { label, cls } = STATUS[status]
   // O "carimbo" só aparece quando a situação muda na frente da pessoa, não ao abrir a lista.
   const stamp = status === initialStatus ? '' : 'animate-stamp'
-  return <span key={status} className={`inline-block px-2.5 py-0.5 rounded-md text-sm font-semibold whitespace-nowrap ${cls} ${stamp}`}>{label}</span>
+  return (
+    <span
+      key={status}
+      className={`inline-block px-2.5 py-0.5 rounded-md text-sm font-semibold whitespace-nowrap ${cls} ${stamp}`}
+    >
+      {label}
+    </span>
+  )
 }
 
 interface HeaderProps<T extends string> {
@@ -75,7 +94,13 @@ export function Header<T extends string>({ tabs, active, onChange, userName, onL
         </nav>
         <div className="ml-auto flex items-center gap-5 min-w-0">
           <span className="hidden md:block truncate max-w-56">{userName}</span>
-          <button type="button" onClick={onLogout} className="py-3 font-semibold underline underline-offset-4 decoration-ink/30 hover:decoration-ink">Sair</button>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="py-3 font-semibold underline underline-offset-4 decoration-ink/30 hover:decoration-ink"
+          >
+            Sair
+          </button>
         </div>
       </div>
     </header>

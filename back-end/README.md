@@ -25,17 +25,20 @@ A API responde em `http://localhost:3000/api`.
 
 ## Scripts
 
-| Comando | O que faz |
-| --- | --- |
-| `npm run dev` | Inicia e reinicia a cada alteração |
-| `npm start` | Inicia sem observar alterações |
-| `npm run db:migrate` | Aplica as migrations pendentes |
-| `npm run db:rollback` | Desfaz a última migration |
-| `npm run db:seed` | Insere dados fictícios, somente em banco local |
+| Comando               | O que faz                                         |
+| --------------------- | ------------------------------------------------- |
+| `npm run dev`         | Inicia e reinicia a cada alteração                |
+| `npm start`           | Inicia sem observar alterações                    |
+| `npm run db:migrate`  | Aplica as migrations pendentes                    |
+| `npm run db:rollback` | Desfaz a última migration                         |
+| `npm run db:seed`     | Insere dados fictícios, somente em banco local    |
+| `npm test`            | Roda os testes em um banco separado, `nobre_test` |
+| `npm run check`       | Formatação, lint e testes, como no CI             |
+| `npm run format`      | Corrige a formatação                              |
 
 ## Contas fictícias do seed
 
-| Perfil | E-mail | Senha |
-| --- | --- | --- |
+| Perfil        | E-mail            | Senha      |
+| ------------- | ----------------- | ---------- |
 | Administrador | `admin@nobre.com` | `admin123` |
-| Cliente | `ana@email.com` | `123456` |
+| Cliente       | `ana@email.com`   | `123456`   |

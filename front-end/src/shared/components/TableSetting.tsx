@@ -58,16 +58,30 @@ export function TableSetting({ guests, staggered, className = '' }: TableSetting
   const scale = Math.min(1, VIEW / width)
 
   return (
-    <svg aria-hidden="true" viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`} className={`overflow-visible ${className}`}>
+    <svg
+      aria-hidden="true"
+      viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`}
+      className={`overflow-visible ${className}`}
+    >
       <g className={glide} style={{ transform: `scale(${scale})`, transformOrigin: '0 0' }}>
-        <rect className={`fill-carmine ${glide}`} style={{ x: -width / 2, y: -height / 2, width, height, rx: radius }} />
+        <rect
+          className={`fill-carmine ${glide}`}
+          style={{ x: -width / 2, y: -height / 2, width, height, rx: radius }}
+        />
         {seats.map((s, i) => {
           const delay = staggered ? 350 + i * 110 : 0
           // Sem `staggered`, a mesa já chega servida: só os lugares novos são animados.
           const animated = staggered || i >= initialCount
           return (
-            <g key={i} className={glide} style={{ transform: `translate(${s.x}px, ${s.y}px) rotate(${s.angle}deg)`, transformOrigin: '0 0' }}>
-              <g className={animated ? 'animate-place' : undefined} style={{ transformOrigin: '0 0', animationDelay: `${delay}ms` }}>
+            <g
+              key={i}
+              className={glide}
+              style={{ transform: `translate(${s.x}px, ${s.y}px) rotate(${s.angle}deg)`, transformOrigin: '0 0' }}
+            >
+              <g
+                className={animated ? 'animate-place' : undefined}
+                style={{ transformOrigin: '0 0', animationDelay: `${delay}ms` }}
+              >
                 <circle r="28" fill="white" />
                 <circle r="22" fill="none" stroke="var(--color-ink)" strokeOpacity="0.12" strokeWidth="1.5" />
                 <g stroke="white" strokeWidth="2" strokeLinecap="round" fill="none">
@@ -75,7 +89,10 @@ export function TableSetting({ guests, staggered, className = '' }: TableSetting
                   <path d="M37 18V-18q5 6 4 18h-4" />
                 </g>
               </g>
-              <g className={animated ? 'animate-serve' : undefined} style={{ transformOrigin: '0 0', animationDelay: `${delay + 180}ms` }}>
+              <g
+                className={animated ? 'animate-serve' : undefined}
+                style={{ transformOrigin: '0 0', animationDelay: `${delay + 180}ms` }}
+              >
                 <Dish index={i} />
               </g>
             </g>

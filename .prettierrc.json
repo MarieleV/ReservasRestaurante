@@ -1,0 +1,11 @@
+{
+  "singleQuote": true,
+  "printWidth": 120,
+  "endOfLine": "auto",
+  "overrides": [
+    {
+      "files": "front-end/**",
+      "options": { "semi": false, "arrowParens": "avoid" }
+    }
+  ]
+}

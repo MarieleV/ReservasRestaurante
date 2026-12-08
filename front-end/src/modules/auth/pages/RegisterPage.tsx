@@ -37,13 +37,23 @@ export function RegisterPage({ onRegister, onBack }: RegisterPageProps) {
           <Input label="CPF" inputMode="numeric" placeholder="000.000.000-00" {...field('cpf')} />
         </div>
         <div className="grid sm:grid-cols-2 gap-5">
-          <Input label="Senha" type="password" autoComplete="new-password" placeholder="6 ou mais caracteres" {...field('password')} />
+          <Input
+            label="Senha"
+            type="password"
+            autoComplete="new-password"
+            placeholder="6 ou mais caracteres"
+            {...field('password')}
+          />
           <Input label="Repita a senha" type="password" autoComplete="new-password" {...field('confirm')} />
         </div>
         <ErrorMessage>{error}</ErrorMessage>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Button type="submit" className="flex-1">Criar conta</Button>
-          <Button variant="secondary" onClick={onBack} className="flex-1">Já tenho conta</Button>
+          <Button type="submit" className="flex-1">
+            Criar conta
+          </Button>
+          <Button variant="secondary" onClick={onBack} className="flex-1">
+            Já tenho conta
+          </Button>
         </div>
       </form>
     </>
