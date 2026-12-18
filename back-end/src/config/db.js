@@ -1,37 +1,9 @@
 const { Pool } = require('pg');
-const config = require('./config');
+const env = require('./env');
 
-const pool = new Pool({
-    connectionString: config.dbConfig.connectionString,
-    ssl: { rejectUnauthorized: false }
-});
+const pool = new Pool(env.database);
 
-pool.connect()
-  .then(() => console.log('✅ Conectado ao banco de dados Supabase (PostgreSQL)'))
-  .catch((err) => console.error('❌ Erro na conexão com o Supabase:', err.message));
+// Sem este tratamento, a queda de uma conexão ociosa derrubaria o processo.
+pool.on('error', (err) => console.error('Conexão ociosa com o banco perdida:', err.message));
 
-// Wrapper mágico para manter a compatibilidade com seu código antigo
-const executeQuery = async (sql, params) => {
-    // 1. Converte automaticamente os '?' do MySQL para '$1, $2' do PostgreSQL
-    let pgSql = sql;
-    if (params && params.length > 0) {
-        let i = 1;
-        pgSql = sql.replace(/\?/g, () => `$${i++}`);
-    }
-
-    const res = await pool.query(pgSql, params);
-
-    // 2. Simula o comportamento do mysql2 (que devolve as linhas no índice 0)
-    const rows = res.rows;
-    
-    // Adiciona propriedades extras no array para não quebrar a lógica de insert/update atual
-    rows.insertId = res.rows.length > 0 ? res.rows[0].id : null;
-    rows.affectedRows = res.rowCount;
-
-    return [rows, res.fields]; // Retorna no formato const [result] = await db.execute()
-};
-
-module.exports = {
-    execute: executeQuery,
-    query: executeQuery,
-};
+module.exports = pool;

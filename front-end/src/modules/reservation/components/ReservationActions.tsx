@@ -11,8 +11,14 @@ export interface ReservationActionsProps {
 export function ReservationActions({ reservation, onEdit, onCancel }: ReservationActionsProps) {
   return (
     <div className="flex flex-wrap gap-2">
-      {reservation.status === 'pending' && <Button size="sm" variant="secondary" onClick={onEdit}>Editar</Button>}
-      <Button size="sm" variant="quiet" onClick={onCancel}>Cancelar reserva</Button>
+      {reservation.status === 'pending' && (
+        <Button size="sm" variant="secondary" onClick={onEdit}>
+          Editar
+        </Button>
+      )}
+      <Button size="sm" variant="quiet" onClick={onCancel}>
+        Cancelar reserva
+      </Button>
     </div>
   )
 }

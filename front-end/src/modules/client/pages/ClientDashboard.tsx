@@ -26,7 +26,16 @@ interface ClientDashboardProps {
   onLogout: () => void
 }
 
-export function ClientDashboard({ client, reservations, onNewReservation, onEditReservation, onCancelReservation, onUpdateProfile, onDeleteAccount, onLogout }: ClientDashboardProps) {
+export function ClientDashboard({
+  client,
+  reservations,
+  onNewReservation,
+  onEditReservation,
+  onCancelReservation,
+  onUpdateProfile,
+  onDeleteAccount,
+  onLogout,
+}: ClientDashboardProps) {
   const [tab, setTab] = useState<Tab>('reservations')
 
   const today = todayStr()
@@ -73,7 +82,11 @@ export function ClientDashboard({ client, reservations, onNewReservation, onEdit
               <section className="mt-12">
                 <h2 className="text-2xl font-bold">Depois dessa</h2>
                 <ul className="mt-2 divide-y divide-ink/15">
-                  {later.map(r => <ReservationRow key={r.id} reservation={r}><ReservationActions {...actionsFor(r)} /></ReservationRow>)}
+                  {later.map(r => (
+                    <ReservationRow key={r.id} reservation={r}>
+                      <ReservationActions {...actionsFor(r)} />
+                    </ReservationRow>
+                  ))}
                 </ul>
               </section>
             )}
@@ -82,7 +95,9 @@ export function ClientDashboard({ client, reservations, onNewReservation, onEdit
               <section className="mt-12">
                 <h2 className="text-2xl font-bold">Anteriores e canceladas</h2>
                 <ul className="mt-2 divide-y divide-ink/15">
-                  {history.map(r => <ReservationRow key={r.id} reservation={r} />)}
+                  {history.map(r => (
+                    <ReservationRow key={r.id} reservation={r} />
+                  ))}
                 </ul>
               </section>
             )}

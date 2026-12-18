@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/front-end, /back-end]
+    target-branch: develop
+    schedule:
+      interval: monthly
+    groups:
+      # Um único PR para as atualizações sem quebra de compatibilidade
+      menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly

@@ -17,19 +17,25 @@ export function useAnimatedNavigate() {
     onRendered.current = null
   }, [pathname])
 
-  return useCallback((to: string) => {
-    // Um clique duplo não navega duas vezes.
-    if (window.location.pathname === to) return
+  return useCallback(
+    (to: string) => {
+      // Um clique duplo não navega duas vezes.
+      if (window.location.pathname === to) return
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!document.startViewTransition || reducedMotion) {
-      navigate(to)
-      return
-    }
-    document.startViewTransition(() => new Promise<void>(resolve => {
-      onRendered.current?.()
-      onRendered.current = resolve
-      navigate(to)
-    }))
-  }, [navigate])
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!document.startViewTransition || reducedMotion) {
+        navigate(to)
+        return
+      }
+      document.startViewTransition(
+        () =>
+          new Promise<void>(resolve => {
+            onRendered.current?.()
+            onRendered.current = resolve
+            navigate(to)
+          }),
+      )
+    },
+    [navigate],
+  )
 }

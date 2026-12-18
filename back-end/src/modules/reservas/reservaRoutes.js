@@ -1,18 +1,14 @@
 const express = require('express');
-const router = express.Router();
+const authMiddleware = require('../../middlewares/authMiddleware');
 const reservaController = require('./reservaController');
-const authMiddleware = require('../../../middlewares/authMiddleware');
 
-// Criar nova reserva
-router.post('/', authMiddleware, reservaController.criar);
+const router = express.Router();
 
-// Listar todas as reservas
-router.get('/', authMiddleware, reservaController.listarTodas);
+router.use(authMiddleware);
 
-// Atualizar reserva por ID
-router.put('/:id', authMiddleware, reservaController.atualizar);
-
-// Excluir reserva por ID
-router.delete('/:id', authMiddleware, reservaController.excluir);
+router.post('/', reservaController.criar);
+router.get('/', reservaController.listar);
+router.put('/:id', reservaController.atualizar);
+router.delete('/:id', reservaController.excluir);
 
 module.exports = router;

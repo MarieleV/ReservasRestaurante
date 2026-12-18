@@ -1,124 +1,36 @@
-const db = require('../../../config/db');
-const bcrypt = require('bcrypt');
+const HttpError = require('../../errors/HttpError');
+const Usuario = require('./usuarioModel');
 
-exports.criarUsuario = async (req, res) => {
-  const { nome_Usuario, cpf_Usuario, email_Usuario, telefone_Usuario, senha_Usuario } = req.body;
-  if (!nome_Usuario || !cpf_Usuario || !email_Usuario || !senha_Usuario) {
-    return res.status(400).json({ message: 'Todos os campos são obrigatórios!' });
-  }
-  
-  try {
-    const [existingUser] = await db.execute('SELECT * FROM Usuario WHERE email_Usuario = ?', [email_Usuario]);
-    if (existingUser.length > 0) {
-      return res.status(400).json({ message: 'E-mail já está em uso' });
-    }
+const naoEncontrado = () => new HttpError(404, 'Usuário não encontrado.');
 
-    const hashedPassword = await bcrypt.hash(senha_Usuario, 10);
-    const [result] = await db.execute(
-      `INSERT INTO Usuario (nome_Usuario, cpf_Usuario, email_Usuario, telefone_Usuario, senha_Usuario)
-       VALUES (?, ?, ?, ?, ?)`,
-      [nome_Usuario, cpf_Usuario, email_Usuario, telefone_Usuario || null, hashedPassword]
-    );
-    res.status(201).json({ message: 'Usuário cadastrado com sucesso', userId: result.insertId });
-  } catch (err) {
-    console.error('Erro ao criar usuário:', err);
-    res.status(500).json({ error: 'Erro ao criar usuário', details: err.message });
-  }
+exports.criar = async (req, res) => {
+  const { nome, cpf, email, telefone, senha } = req.body ?? {};
+  if (!nome || !cpf || !email || !senha) throw new HttpError(400, 'Informe nome, CPF, e-mail e senha.');
+
+  const id = await Usuario.criar({ nome, cpf, email, telefone, senha: String(senha) });
+  res.status(201).json({ id });
 };
 
-exports.listarUsuarios = async (req, res) => {
-  try {
-    const [rows] = await db.execute(
-      'SELECT id, nome_Usuario, email_Usuario, cpf_Usuario, telefone_Usuario FROM Usuario'
-    );
-    res.json(rows);
-  } catch (err) {
-    console.error('Erro ao listar usuários:', err);
-    res.status(500).json({ error: 'Erro ao buscar usuários', details: err.message });
-  }
+exports.listar = async (req, res) => {
+  res.json(await Usuario.listarTodos());
 };
 
-exports.buscarUsuarioPorId = async (req, res) => {
-  const { id } = req.params;
-  try {
-    const [rows] = await db.execute(
-      'SELECT id, nome_Usuario, email_Usuario, cpf_Usuario, telefone_Usuario FROM Usuario WHERE id = ?',
-      [id]
-    );
-    if (rows.length === 0) return res.status(404).json({ message: 'Usuário não encontrado' });
-    res.json(rows[0]);
-  } catch (err) {
-    console.error('Erro ao buscar usuário:', err);
-    res.status(500).json({ error: 'Erro ao buscar usuário', details: err.message });
-  }
+exports.buscarPorId = async (req, res) => {
+  const usuario = await Usuario.buscarPorId(req.params.id);
+  if (!usuario) throw naoEncontrado();
+  res.json(usuario);
 };
 
-exports.atualizarUsuario = async (req, res) => {
-  const { id } = req.params;
-  const { nome_Usuario, email_Usuario, telefone_Usuario, senha_Usuario } = req.body; 
+exports.atualizar = async (req, res) => {
+  const { nome, email, telefone, senha } = req.body ?? {};
+  if (!nome || !email) throw new HttpError(400, 'Informe nome e e-mail.');
 
-  if (!nome_Usuario || !email_Usuario) {
-    return res.status(400).json({ message: 'Nome e e-mail são obrigatórios para atualizar.' });
-  }
-
-  try {
-    let hashedPassword = null;
-    if (senha_Usuario) {
-        hashedPassword = await bcrypt.hash(senha_Usuario, 10); 
-    }
-
-    const campos = [];
-    const valores = [];
-
-    if (nome_Usuario !== undefined) {
-        campos.push('nome_Usuario = ?');
-        valores.push(nome_Usuario);
-    }
-    if (email_Usuario !== undefined) {
-        campos.push('email_Usuario = ?');
-        valores.push(email_Usuario);
-    }
-    if (telefone_Usuario !== undefined) {
-        campos.push('telefone_Usuario = ?');
-        valores.push(telefone_Usuario);
-    }
-    if (hashedPassword !== null) { 
-        campos.push('senha_Usuario = ?');
-        valores.push(hashedPassword);
-    }
-
-    if (campos.length === 0) {
-        return res.status(400).json({ message: 'Nenhum dado válido fornecido para atualização.' });
-    }
-
-    valores.push(id); 
-
-    const sql = `UPDATE Usuario SET ${campos.join(', ')} WHERE id = ?`;
-    const [result] = await db.execute(sql, valores);
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Usuário não encontrado para atualização.' });
-    }
-
-    res.json({ message: 'Usuário atualizado com sucesso' });
-  } catch (err) {
-    console.error('Erro ao atualizar usuário:', err);
-    res.status(500).json({ error: 'Erro ao atualizar usuário', details: err.message });
-  }
+  const atualizado = await Usuario.atualizar(req.params.id, { nome, email, telefone, senha: senha && String(senha) });
+  if (!atualizado) throw naoEncontrado();
+  res.status(204).end();
 };
 
-exports.deletarUsuario = async (req, res) => {
-  const { id } = req.params;
-  try {
-    const [result] = await db.execute('DELETE FROM Usuario WHERE id = ?', [id]);
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Usuário não encontrado para exclusão.' });
-    }
-
-    res.json({ message: 'Usuário deletado com sucesso' });
-  } catch (err) {
-    console.error('Erro ao deletar usuário:', err);
-    res.status(500).json({ error: 'Erro ao deletar usuário', details: err.message });
-  }
+exports.excluir = async (req, res) => {
+  if (!(await Usuario.excluir(req.params.id))) throw naoEncontrado();
+  res.status(204).end();
 };

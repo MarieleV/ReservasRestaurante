@@ -1,13 +1,13 @@
 const express = require('express');
-const router = express.Router();
+const authMiddleware = require('../../middlewares/authMiddleware');
 const clienteController = require('./clienteController');
-const authMiddleware = require('../../../middlewares/authMiddleware');
 
-// Rota pública — Criar novo cliente (sem token)
+const router = express.Router();
+
+// Cadastro público
 router.post('/', clienteController.criar);
 
-// Rotas protegidas — Exigem token
-router.get('/', authMiddleware, clienteController.listarTodos);
+router.get('/', authMiddleware, clienteController.listar);
 router.delete('/:id', authMiddleware, clienteController.excluir);
 
 module.exports = router;

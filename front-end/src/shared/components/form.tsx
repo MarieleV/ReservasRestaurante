@@ -26,5 +26,9 @@ export function Input({ label, ...props }: InputProps) {
 
 export function ErrorMessage({ children }: { children: string }) {
   if (!children) return null
-  return <p role="alert" className="animate-nudge font-medium text-alert border-l-4 border-alert pl-3 py-1">{children}</p>
+  return (
+    <p role="alert" className="animate-nudge font-medium text-alert border-l-4 border-alert pl-3 py-1">
+      {children}
+    </p>
+  )
 }

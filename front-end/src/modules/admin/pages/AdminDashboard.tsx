@@ -20,16 +20,25 @@ interface AdminDashboardProps {
   onLogout: () => void
 }
 
-export function AdminDashboard({ clients, reservations, onConfirm, onCancel, onDeleteClient, onLogout }: AdminDashboardProps) {
+export function AdminDashboard({
+  clients,
+  reservations,
+  onConfirm,
+  onCancel,
+  onDeleteClient,
+  onLogout,
+}: AdminDashboardProps) {
   const [tab, setTab] = useState<Tab>('reservations')
 
   return (
     <>
       <Header tabs={TABS} active={tab} onChange={setTab} userName="Administração" onLogout={onLogout} />
       <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
-        {tab === 'reservations'
-          ? <ReservationsPanel reservations={reservations} onConfirm={onConfirm} onCancel={onCancel} />
-          : <ClientsPanel clients={clients} reservations={reservations} onDelete={onDeleteClient} />}
+        {tab === 'reservations' ? (
+          <ReservationsPanel reservations={reservations} onConfirm={onConfirm} onCancel={onCancel} />
+        ) : (
+          <ClientsPanel clients={clients} reservations={reservations} onDelete={onDeleteClient} />
+        )}
       </main>
     </>
   )

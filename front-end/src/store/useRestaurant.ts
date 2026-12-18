@@ -23,8 +23,12 @@ export function useRestaurant() {
   const [clients, setClients] = useState<Client[]>(() => load('nobre_clients', SEED_CLIENTS))
   const [reservations, setReservations] = useState<Reservation[]>(() => load('nobre_reservations', SEED_RESERVATIONS))
 
-  useEffect(() => { localStorage.setItem('nobre_clients', JSON.stringify(clients)) }, [clients])
-  useEffect(() => { localStorage.setItem('nobre_reservations', JSON.stringify(reservations)) }, [reservations])
+  useEffect(() => {
+    localStorage.setItem('nobre_clients', JSON.stringify(clients))
+  }, [clients])
+  useEffect(() => {
+    localStorage.setItem('nobre_reservations', JSON.stringify(reservations))
+  }, [reservations])
 
   const isAdmin = session?.role === 'admin'
   const currentUser = session?.role === 'client' ? clients.find(c => c.id === session.clientId) : undefined

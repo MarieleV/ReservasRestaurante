@@ -15,9 +15,18 @@ export function ProfilePanel({ client, onUpdate, onDelete }: ProfilePanelProps) 
   return (
     <div className="max-w-xl">
       <h1 className="text-4xl font-bold tracking-tight mb-7">Seu perfil</h1>
-      {editing
-        ? <ProfileForm client={client} onSave={data => { onUpdate(data); setEditing(false) }} onCancel={() => setEditing(false)} />
-        : <ProfileDetails client={client} onEdit={() => setEditing(true)} onDelete={onDelete} />}
+      {editing ? (
+        <ProfileForm
+          client={client}
+          onSave={data => {
+            onUpdate(data)
+            setEditing(false)
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <ProfileDetails client={client} onEdit={() => setEditing(true)} onDelete={onDelete} />
+      )}
     </div>
   )
 }
@@ -43,23 +52,39 @@ function ProfileDetails({ client, onEdit, onDelete }: { client: Client; onEdit: 
       </dl>
       {confirmingDelete ? (
         <div role="alert">
-          <p className="text-lg font-medium mb-4">Excluir a conta apaga seus dados e suas reservas. Não dá para desfazer.</p>
+          <p className="text-lg font-medium mb-4">
+            Excluir a conta apaga seus dados e suas reservas. Não dá para desfazer.
+          </p>
           <div className="flex flex-wrap gap-3">
-            <Button variant="danger" onClick={onDelete}>Excluir conta</Button>
-            <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>Manter conta</Button>
+            <Button variant="danger" onClick={onDelete}>
+              Excluir conta
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
+              Manter conta
+            </Button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-3">
           <Button onClick={onEdit}>Editar perfil</Button>
-          <Button variant="quiet" onClick={() => setConfirmingDelete(true)}>Excluir conta</Button>
+          <Button variant="quiet" onClick={() => setConfirmingDelete(true)}>
+            Excluir conta
+          </Button>
         </div>
       )}
     </>
   )
 }
 
-function ProfileForm({ client, onSave, onCancel }: { client: Client; onSave: (data: ProfileInput) => void; onCancel: () => void }) {
+function ProfileForm({
+  client,
+  onSave,
+  onCancel,
+}: {
+  client: Client
+  onSave: (data: ProfileInput) => void
+  onCancel: () => void
+}) {
   const [name, setName] = useState(client.name)
   const [phone, setPhone] = useState(client.phone)
   const [error, setError] = useState('')
@@ -77,7 +102,9 @@ function ProfileForm({ client, onSave, onCancel }: { client: Client; onSave: (da
       <ErrorMessage>{error}</ErrorMessage>
       <div className="flex flex-wrap gap-3 pt-2">
         <Button type="submit">Salvar alterações</Button>
-        <Button variant="secondary" onClick={onCancel}>Descartar</Button>
+        <Button variant="secondary" onClick={onCancel}>
+          Descartar
+        </Button>
       </div>
     </form>
   )

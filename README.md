@@ -1,232 +1,191 @@
-<h1 align="center">🍽️ Sistema de Reserva de Restaurante</h1>
+<h1 align="center">🍽️ Restaurante Nobre</h1>
 
 <p align="center">
-  Plataforma web para gestão de reservas de mesas, com área do cliente e painel administrativo.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Arquitetura-Monolito%20Modular-334155?style=for-the-badge" alt="Arquitetura: monolito modular" />
-  <img src="https://img.shields.io/badge/Status-Em%20Desenvolvimento-475569?style=for-the-badge" alt="Status: em desenvolvimento" />
-  <img src="https://img.shields.io/badge/Auth-JWT-64748B?style=for-the-badge&logo=jsonwebtokens&logoColor=white" alt="Autenticação JWT" />
-</p>
-
----
-
-<p align="center">
-Sistema que permite aos clientes do restaurante reservar mesas online e à administração gerenciar essas reservas, controlando horários e disponibilidade.
+  Sistema de reservas de mesas, com área do cliente e painel administrativo.
 </p>
 
 <p align="center">
-  <a href="#-funcionalidades-principais">Funcionalidades</a> ·
-  <a href="#-requisitos-funcionais-rf">Requisitos Funcionais</a> ·
-  <a href="#-requisitos-não-funcionais-rnf">Requisitos Não Funcionais</a> ·
-  <a href="#-arquitetura">Arquitetura</a> ·
-  <a href="#-tech-stack">Tech Stack</a>
+  <a href="https://github.com/MarieleV/ReservasRestaurante/actions/workflows/ci.yml"><img src="https://github.com/MarieleV/ReservasRestaurante/actions/workflows/ci.yml/badge.svg?branch=develop" alt="Situação do CI" /></a>
+  <img src="https://img.shields.io/badge/status-em%20desenvolvimento-475569" alt="Status: em desenvolvimento" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-334155" alt="Licença MIT" /></a>
 </p>
 
----
-
-##  → Funcionalidades Principais
-
-<table align="center" width="100%">
-  <tr>
-    <td width="33%" valign="top">
-      <h3>CRUD de Clientes</h3>
-      <p>Cadastro de clientes (nome, e-mail, telefone, senha), edição e exclusão de cadastro e listagem dos clientes cadastrados.</p>
-    </td>
-    <td width="33%" valign="top">
-      <h3>CRUD de Reservas</h3>
-      <p>Criação de reservas (data, horário, número de pessoas), edição, exclusão e listagem das reservas ativas.</p>
-    </td>
-    <td width="33%" valign="top">
-      <h3>Transação</h3>
-      <p>Cliente e restaurante podem confirmar uma reserva, garantindo a mesa, ou cancelá-la, liberando a mesa para novas reservas.</p>
-    </td>
-  </tr>
-</table>
-
-<br/>
-
-##  → Requisitos Funcionais (RF)
-
-| ID | Descrição |
-| :---: | :--- |
-| **RF001** | O sistema deve permitir o cadastro de novos clientes com nome, e-mail, telefone e CPF. |
-| **RF002** | O sistema deve permitir que os clientes editem e excluam seus cadastros. |
-| **RF003** | O sistema deve permitir que administradores visualizem a lista de clientes cadastrados. |
-| **RF004** | O sistema deve permitir que os clientes façam reservas informando data, horário e número de pessoas. |
-| **RF005** | O sistema deve permitir a edição ou o cancelamento de reservas. |
-| **RF006** | O sistema deve exibir aos administradores a lista de reservas ativas. |
-| **RF007** | O sistema deve permitir a confirmação de reservas. |
-| **RF008** | O sistema deve permitir que o cliente acompanhe o status da sua reserva (pendente, confirmada, cancelada). |
-
-<br/>
-
-##  → Requisitos Não Funcionais (RNF)
-
-| ID | Descrição |
-| :---: | :--- |
-| **RNF001** | O sistema deve usar um banco de dados para armazenar clientes, reservas e disponibilidade de mesas. |
-| **RNF002** | O tempo de resposta do sistema deve ser inferior a 10 segundos. |
-| **RNF003** | O sistema deve suportar no mínimo 30 reservas simultâneas sem perda de desempenho. |
-| **RNF004** | O sistema deve ter autenticação segura para clientes e administração, com e-mail e senha. |
-| **RNF005** | O sistema deve aceitar reservas apenas no horário de funcionamento do restaurante. |
-| **RNF006** | As senhas dos usuários devem ser armazenadas de forma segura. |
-| **RNF007** | O sistema deve apresentar mensagens de erro claras e compreensíveis. |
-| **RNF008** | O sistema deve estar disponível a maior parte do tempo. |
-| **RNF009** | O sistema deve limitar as reservas simultâneas à capacidade total de mesas do restaurante. |
-| **RNF010** | O sistema deve impedir reservas duplicadas para o mesmo cliente. |
-
-<br/>
-
-##  → Arquitetura
-
-<p>
-  <img src="https://img.shields.io/badge/Monolito%20Modular-334155?style=flat-square" alt="Monolito modular" />
-  <img src="https://img.shields.io/badge/Feature--Sliced-334155?style=flat-square" alt="Feature-Sliced" />
-  <img src="https://img.shields.io/badge/Separa%C3%A7%C3%A3o%20por%20dom%C3%ADnio-334155?style=flat-square" alt="Separação por domínio" />
+<p align="center">
+  <a href="#funcionalidades">Funcionalidades</a> ·
+  <a href="#tecnologias">Tecnologias</a> ·
+  <a href="#como-rodar">Como rodar</a> ·
+  <a href="#arquitetura">Arquitetura</a> ·
+  <a href="#próximos-passos">Próximos passos</a>
 </p>
 
-O sistema é um **monolito modular**: uma única aplicação, mas com **separação lógica clara por domínio de negócio** (autenticação, cliente, reserva e administração).
+> [!NOTE]
+> **O front-end e a API ainda não estão integrados.** O front guarda dados fictícios no navegador (`localStorage`), e a API funciona separadamente, com PostgreSQL. A API ainda está em construção e deve ser usada somente em ambiente local.
 
-Cada domínio fica em sua própria pasta, como um "futuro microsserviço", e o que é genérico fica em uma área compartilhada. Essas fronteiras mantêm o código organizado hoje e facilitam uma eventual migração para microsserviços: se a "Reserva" precisar virar um serviço isolado, sua lógica já estará encapsulada.
+## Funcionalidades
 
-<details>
-  <summary><b>Estrutura do front-end</b></summary>
-  <br/>
+Disponíveis na interface:
 
-```text
-front-end/src/
-├── shared/                 # Genérico e reaproveitável entre domínios
-│   ├── components/         # Button, Label, Input, StatusBadge, NavBar, Tabs
-│   ├── utils/              # formatDate, todayStr, load (localStorage)
-│   └── types/              # (Opcional) Tipos globais que cruzam domínios
-│
-├── modules/                # Separação lógica por domínio
-│   ├── auth/               # Autenticação
-│   │   ├── pages/          # LandingPage.tsx, RegisterPage.tsx
-│   │   └── hooks/          # useAuth.ts (lógica de login/registro)
-│   │
-│   ├── client/             # Cliente
-│   │   ├── components/     # Formulário de edição de perfil
-│   │   └── pages/          # ClientDashboard.tsx
-│   │
-│   ├── reservation/        # Reservas
-│   │   ├── components/     # ReservationCard.tsx
-│   │   ├── pages/          # ReservationFormPage.tsx
-│   │   └── types/          # Reservation, ReservationStatus
-│   │
-│   └── admin/              # Administração
-│       └── pages/          # AdminDashboard.tsx
-│
-├── routes/                 # Orquestração das telas
-│   └── AppRoutes.tsx       # Configuração do React Router DOM
-│
-├── App.tsx                 # Ponto de entrada (apenas provedores)
-├── main.tsx
-└── index.css
+| Cliente                                 | Administrador                  |
+| --------------------------------------- | ------------------------------ |
+| Criar conta, editar e excluir o perfil  | Ver todas as reservas          |
+| Reservar com data, horário e nº pessoas | Confirmar ou cancelar reservas |
+| Editar ou cancelar uma reserva          | Ver e excluir clientes         |
+| Acompanhar o status de cada reserva     |                                |
+
+Regras aplicadas pela interface:
+
+- Atendimento de segunda a sexta, das 12:00 às 14:30 e das 19:00 às 22:00, a cada 30 minutos
+- Até 20 pessoas por reserva e 15 reservas por horário
+- Uma reserva ativa por cliente em cada dia
+
+## Tecnologias
+
+| Camada             | Tecnologias                                             |
+| ------------------ | ------------------------------------------------------- |
+| **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS e React Router |
+| **Back-end**       | Node.js, Express 5 e JavaScript                         |
+| **Banco de dados** | PostgreSQL 17, com migrations em SQL (node-pg-migrate)  |
+| **Autenticação**   | JWT e bcrypt, na API                                    |
+| **Testes**         | Vitest, Testing Library e Supertest                     |
+| **Qualidade**      | ESLint, Prettier, GitHub Actions e Dependabot           |
+| **Ambiente local** | Docker Compose                                          |
+
+## Como rodar
+
+Você precisa do [Node.js](https://nodejs.org/) 22.12 ou mais recente. Para a API, também do [Docker](https://www.docker.com/).
+
+```bash
+git clone https://github.com/MarieleV/ReservasRestaurante.git
+cd ReservasRestaurante
 ```
 
-</details>
+### Interface
 
-<details>
-  <summary><b>Estrutura do back-end</b></summary>
-  <br/>
+Funciona sozinha, sem a API nem o banco.
 
-```text
-back-end/
-├── src/
-│   ├── config/                  # Banco de dados e variáveis de ambiente
-│   ├── middlewares/             # Middlewares globais
-│   │   ├── authMiddleware.js
-│   │   └── errorMiddleware.js
-│   │
-│   ├── modules/
-│   │   ├── auth/
-│   │   │   ├── authController.js
-│   │   │   └── authRoutes.js
-│   │   │
-│   │   ├── clientes/
-│   │   │   ├── clienteController.js
-│   │   │   ├── clienteModel.js
-│   │   │   └── clienteRoutes.js
-│   │   │
-│   │   ├── reservas/
-│   │   │   ├── reservaController.js
-│   │   │   ├── reservaModel.js
-│   │   │   └── reservaRoutes.js
-│   │   │
-│   │   └── usuarios/            # Administração
-│   │       ├── usuarioController.js
-│   │       ├── usuarioModel.js
-│   │       └── usuarioRoutes.js
-│   │
-│   └── app.js                   # Inicialização e registro das rotas
-│
-├── .github/workflows/
-│   └── sonarcloud.yml           # Análise de qualidade de código
-├── package.json
-└── package-lock.json
+```bash
+cd front-end
+npm install
+npm run dev
 ```
 
-</details>
+Abra `http://localhost:5173` e entre com uma destas contas fictícias:
 
-<br/>
+| Perfil        | E-mail            | Senha      |
+| ------------- | ----------------- | ---------- |
+| Administrador | `admin@nobre.com` | `admin123` |
+| Cliente       | `ana@email.com`   | `123456`   |
 
-##  → Tech Stack
+### API
 
-<div align="center">
-  <table align="center" cellspacing="10" cellpadding="10">
-    <tr>
-      <td align="center" width="16%">
-        <img src="https://cdn.simpleicons.org/javascript/CBD5E1" width="40" height="40" alt="JavaScript"/><br/>JavaScript
-      </td>
-      <td align="center" width="16%">
-        <img src="https://cdn.simpleicons.org/nodedotjs/CBD5E1" width="40" height="40" alt="Node.js"/><br/>Node.js
-      </td>
-      <td align="center" width="16%">
-        <img src="https://cdn.simpleicons.org/express/CBD5E1" width="40" height="40" alt="Express"/><br/>Express
-      </td>
-      <td align="center" width="16%">
-        <img src="https://cdn.simpleicons.org/mysql/CBD5E1" width="40" height="40" alt="MySQL"/><br/>MySQL
-      </td>
-      <td align="center" width="16%">
-        <img src="https://cdn.simpleicons.org/jsonwebtokens/CBD5E1" width="40" height="40" alt="JWT"/><br/>JWT
-      </td>
-      <td align="center" width="16%">
-        <img src="https://cdn.simpleicons.org/githubactions/CBD5E1" width="40" height="40" alt="GitHub Actions"/><br/>GitHub Actions
-      </td>
-    </tr>
-  </table>
-</div>
+1. Com o Docker aberto, suba o banco na raiz do repositório e prepare o back-end:
+
+   ```bash
+   docker compose up -d --wait
+   cd back-end
+   npm install
+   cp .env.example .env
+   ```
+
+2. Gere um segredo e cole o resultado em `JWT_SECRET`, no arquivo `.env`:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   ```
+
+3. Crie as tabelas, insira os dados fictícios e inicie:
+
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   npm run dev
+   ```
+
+A API responde em `http://localhost:3000/api`.
+
+### Testes
+
+Rode `npm run check` em `front-end` ou `back-end`. São as mesmas verificações do CI. Os testes do back-end usam um PostgreSQL real, então o banco precisa estar no ar.
+
+Todos os comandos estão nos guias do [front-end](front-end/README.md) e do [back-end](back-end/README.md).
+
+## Arquitetura
+
+O projeto é um **monolito modular**: uma única API, com o código separado por domínio de negócio. Isso mantém as fronteiras claras sem o custo de operar vários serviços.
+
+```mermaid
+flowchart LR
+    Front["Front-end<br/>React"] --> Local[("localStorage")]
+    Front -. "integração planejada" .-> API["API<br/>Express"]
+    API --> Banco[("PostgreSQL")]
+```
+
+```text
+.
+├── .github/                # CI e Dependabot
+├── back-end/
+│   ├── migrations/         # Esquema do banco, versionado em SQL
+│   ├── scripts/            # Migrations e dados fictícios
+│   ├── src/
+│   │   ├── config/         # Banco e variáveis de ambiente
+│   │   ├── errors/         # Erros HTTP
+│   │   ├── middlewares/    # Autenticação e tratamento de erros
+│   │   ├── modules/        # auth, clientes, reservas e usuarios
+│   │   ├── app.js          # Rotas
+│   │   └── server.js       # Inicialização
+│   └── test/               # Testes da API com banco real
+├── front-end/
+│   └── src/
+│       ├── modules/        # admin, auth, client e reservation
+│       ├── routes/         # Navegação
+│       ├── shared/         # Componentes, tipos e utilitários
+│       ├── store/          # Estado e operações da aplicação
+│       └── test/           # Configuração dos testes
+└── docker-compose.yml      # PostgreSQL para desenvolvimento
+```
 
 <details>
-  <summary><b>Por que essas tecnologias?</b></summary>
-  <br/>
+  <summary><b>Requisitos do projeto</b></summary>
 
-| Camada | Tecnologia | Justificativa |
-| :---: | :---: | :--- |
-| **Front-end** | JavaScript | Base da interface usada por clientes e administradores. |
-| **Back-end** | Node.js + Express | O Node é leve e eficiente para aplicações com muitas requisições simultâneas, como um sistema de reservas. O Express organiza rotas e lógica de negócio de forma clara. |
-| **Banco de dados** | MySQL | Ampla documentação, bom suporte de ferramentas e estabilidade reconhecida. |
-| **Autenticação** | JWT | Autenticação sem sessões no servidor, o que contribui para a escalabilidade. |
+Estes são os requisitos definidos para o sistema completo. Nem todos foram concluídos: o andamento está nas [issues](https://github.com/MarieleV/ReservasRestaurante/issues).
+
+| ID        | Requisito funcional                                                       |
+| --------- | ------------------------------------------------------------------------- |
+| **RF001** | Cadastrar clientes com nome, e-mail, telefone e CPF                       |
+| **RF002** | Permitir que clientes editem e excluam seus cadastros                     |
+| **RF003** | Permitir que administradores vejam a lista de clientes                    |
+| **RF004** | Permitir reservas com data, horário e número de pessoas                   |
+| **RF005** | Permitir a edição ou o cancelamento de reservas                           |
+| **RF006** | Exibir aos administradores a lista de reservas ativas                     |
+| **RF007** | Permitir a confirmação de reservas                                        |
+| **RF008** | Mostrar ao cliente o status da reserva: pendente, confirmada ou cancelada |
+
+| ID         | Requisito não funcional                                            |
+| ---------- | ------------------------------------------------------------------ |
+| **RNF001** | Armazenar clientes, reservas e disponibilidade em banco de dados   |
+| **RNF002** | Responder em menos de 10 segundos                                  |
+| **RNF003** | Suportar no mínimo 30 reservas simultâneas sem perda de desempenho |
+| **RNF004** | Ter autenticação segura, com e-mail e senha                        |
+| **RNF005** | Aceitar reservas somente no horário de funcionamento               |
+| **RNF006** | Armazenar as senhas de forma segura                                |
+| **RNF007** | Apresentar mensagens de erro claras                                |
+| **RNF008** | Estar disponível a maior parte do tempo                            |
+| **RNF009** | Limitar as reservas simultâneas à capacidade do restaurante        |
+| **RNF010** | Impedir reservas duplicadas para o mesmo cliente                   |
 
 </details>
 
-<br/>
+## Próximos passos
 
-<p align="center">
-  <a href="https://github.com/MarieleV">
-    <img src="https://img.shields.io/badge/Mariele%20Vieira-334155?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" />
-  </a>
-  <a href="https://www.linkedin.com/in/mariele-vieira" target="_blank">
-    <img src="https://img.shields.io/badge/LinkedIn-475569?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" />
-  </a>
-  <a href="mailto:silvamariele797@gmail.com">
-    <img src="https://img.shields.io/badge/E--mail-64748B?style=for-the-badge&logo=gmail&logoColor=white" alt="E-mail" />
-  </a>
-</p>
+1. **Back-end:** TypeScript, controle de acesso e capacidade garantida sob concorrência
+2. **Engenharia de dados:** ingestão incremental, modelo dimensional com dbt, testes de qualidade e painel de indicadores
+3. **Integração:** interface ligada à API e testes de ponta a ponta
+4. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático
 
-<div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:334155,100:64748B&height=100&section=footer" width="100%"/>
-</div>
+O planejamento detalhado está nos [marcos do projeto](https://github.com/MarieleV/ReservasRestaurante/milestones).
+
+## Autoria
+
+Desenvolvido por **Mariele Vieira**: [GitHub](https://github.com/MarieleV) · [LinkedIn](https://www.linkedin.com/in/mariele-vieira) · [E-mail](mailto:silvamariele797@gmail.com)
+
+Distribuído sob a licença [MIT](LICENSE).

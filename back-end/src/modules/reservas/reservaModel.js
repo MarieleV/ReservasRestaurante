@@ -1,54 +1,50 @@
-const db = require('../../../config/db');
+const db = require('../../config/db');
 
 const Reserva = {
-  criar: async ({ numeropessoas, data, clienteId }) => {
-    const [result] = await db.execute(
-      'INSERT INTO Reserva (numeropessoas_Reserva, data_Reserva, Cliente_id) VALUES (?, ?, ?) RETURNING id',
-      [numeropessoas, data, clienteId]
+  async criar({ clienteId, numeroPessoas, dataHora }) {
+    const { rows } = await db.query(
+      'INSERT INTO reservas (cliente_id, numero_pessoas, data_hora) VALUES ($1, $2, $3) RETURNING id',
+      [clienteId, numeroPessoas, dataHora],
     );
-    return result[0].id;
+    return rows[0].id;
   },
 
-  listarTodas: async () => {
-    const [rows] = await db.execute(`
-      SELECT r.id, r.numeropessoas_Reserva, r.data_Reserva, r.status_Reserva, u.nome_Usuario
-      FROM Reserva r
-      INNER JOIN Cliente c ON r.Cliente_id = c.id
-      INNER JOIN Usuario u ON c.id_Usuario = u.id`
-    );
+  async listarTodas() {
+    const { rows } = await db.query(`
+      SELECT r.id, r.numero_pessoas AS "numeroPessoas", r.data_hora AS "dataHora", r.status, u.nome AS "nomeCliente"
+      FROM reservas r
+      JOIN clientes c ON c.id = r.cliente_id
+      JOIN usuarios u ON u.id = c.usuario_id
+      ORDER BY r.data_hora
+    `);
     return rows;
   },
 
-  atualizar: async (id, dadosParaAtualizar) => {
-    const campos = [];
-    const valores = [];
-
-    if (dadosParaAtualizar.numeropessoas !== undefined) {
-      campos.push('numeropessoas_Reserva = ?');
-      valores.push(dadosParaAtualizar.numeropessoas);
-    }
-    if (dadosParaAtualizar.data !== undefined) {
-      campos.push('data_Reserva = ?');
-      valores.push(dadosParaAtualizar.data);
-    }
-    if (dadosParaAtualizar.status !== undefined) {
-      campos.push('status_Reserva = ?');
-      valores.push(dadosParaAtualizar.status);
-    }
-
-    if (campos.length === 0) {
-      throw new Error('Nenhum dado fornecido para atualização.');
-    }
-
-    valores.push(id); 
-
-    const sql = `UPDATE Reserva SET ${campos.join(', ')} WHERE id = ?`;
-    await db.execute(sql, valores);
+  async existeAtiva(clienteId, dataHora) {
+    const { rowCount } = await db.query(
+      "SELECT 1 FROM reservas WHERE cliente_id = $1 AND data_hora = $2 AND status <> 'cancelada'",
+      [clienteId, dataHora],
+    );
+    return rowCount > 0;
   },
 
-  excluir: async (id) => {
-    await db.execute('DELETE FROM Reserva WHERE id = ?', [id]);
-  }
+  /** Campos ausentes mantêm o valor atual. Devolve `false` se a reserva não existir. */
+  async atualizar(id, { numeroPessoas, dataHora, status }) {
+    const { rowCount } = await db.query(
+      `UPDATE reservas
+       SET numero_pessoas = COALESCE($2, numero_pessoas),
+           data_hora = COALESCE($3, data_hora),
+           status = COALESCE($4, status)
+       WHERE id = $1`,
+      [id, numeroPessoas, dataHora, status],
+    );
+    return rowCount > 0;
+  },
+
+  async excluir(id) {
+    const { rowCount } = await db.query('DELETE FROM reservas WHERE id = $1', [id]);
+    return rowCount > 0;
+  },
 };
 
 module.exports = Reserva;
