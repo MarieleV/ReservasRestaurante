@@ -1,17 +1,19 @@
-const fs = require('node:fs');
-require('dotenv').config({ quiet: true });
+import fs from 'node:fs';
+import dotenv from 'dotenv';
+
+dotenv.config({ quiet: true });
 
 const TAMANHO_MINIMO_SEGREDO = 32;
 
 /** Lê e valida a configuração. Sem um valor obrigatório, a aplicação não inicia. */
-function carregarEnv(env) {
-  const erros = [];
+function carregarEnv(env: NodeJS.ProcessEnv) {
+  const erros: string[] = [];
 
   if (!env.DATABASE_URL) erros.push('DATABASE_URL não foi definida.');
   if (!env.JWT_SECRET || env.JWT_SECRET.length < TAMANHO_MINIMO_SEGREDO) {
     erros.push(`JWT_SECRET precisa ter pelo menos ${TAMANHO_MINIMO_SEGREDO} caracteres.`);
   }
-  if (erros.length > 0) {
+  if (!env.DATABASE_URL || !env.JWT_SECRET || erros.length > 0) {
     throw new Error(`Configuração inválida. Confira o arquivo .env:\n- ${erros.join('\n- ')}`);
   }
 
@@ -28,4 +30,4 @@ function carregarEnv(env) {
   };
 }
 
-module.exports = carregarEnv(process.env);
+export default carregarEnv(process.env);

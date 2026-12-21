@@ -1,6 +1,6 @@
 import request from 'supertest';
-import app from '../src/app.js';
-import db from '../src/config/db.js';
+import app from '../src/app.ts';
+import db from '../src/config/db.ts';
 
 export const api = request(app);
 export { db };

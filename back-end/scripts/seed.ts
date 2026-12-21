@@ -1,7 +1,9 @@
 // Insere dados fictícios. Pode ser executado mais de uma vez.
-const bcrypt = require('bcrypt');
-const env = require('../src/config/env');
-const db = require('../src/config/db');
+import bcrypt from 'bcrypt';
+import type { PoolClient } from 'pg';
+import env from '../src/config/env.ts';
+import db from '../src/config/db.ts';
+import { mensagemDoErro } from '../src/errors/mensagemDoErro.ts';
 
 const USUARIOS = [
   {
@@ -31,7 +33,7 @@ function exigirBancoLocal() {
   }
 }
 
-async function inserirUsuarios(client) {
+async function inserirUsuarios(client: PoolClient) {
   for (const u of USUARIOS) {
     const { rows } = await client.query(
       `INSERT INTO usuarios (nome, email, telefone, cpf, senha_hash) VALUES ($1, $2, $3, $4, $5)
@@ -47,9 +49,9 @@ async function inserirUsuarios(client) {
   }
 }
 
-async function inserirReservas(client) {
-  const { rowCount } = await client.query('SELECT 1 FROM reservas LIMIT 1');
-  if (rowCount > 0) return;
+async function inserirReservas(client: PoolClient) {
+  const { rows } = await client.query('SELECT 1 FROM reservas LIMIT 1');
+  if (rows.length > 0) return;
   for (const r of RESERVAS) {
     // Primeiro dia útil a partir de daqui a uma semana, no horário do restaurante.
     await client.query(
@@ -86,7 +88,7 @@ async function seed() {
 
 seed()
   .catch((err) => {
-    console.error('Falha no seed:', err.message || err.code);
+    console.error('Falha no seed:', mensagemDoErro(err));
     process.exitCode = 1;
   })
   .finally(() => db.end());

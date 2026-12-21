@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { ANA, api, db, entrarComoCliente, limparBanco } from './api.mjs';
+import env from '../src/config/env.ts';
+import { ANA, api, db, entrarComoCliente, limparBanco } from './api.ts';
 
 beforeEach(limparBanco);
 afterAll(() => db.end());
@@ -54,7 +55,7 @@ describe('sessão', () => {
   });
 
   it('recusa token vencido', async () => {
-    const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET, { expiresIn: -1 });
+    const token = jwt.sign({ id: 1 }, env.jwtSecret, { expiresIn: -1 });
     await api.get('/api/reservas').set('Authorization', `Bearer ${token}`).expect(401);
   });
 });

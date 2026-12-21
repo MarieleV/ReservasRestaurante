@@ -43,7 +43,7 @@ Regras aplicadas pela interface:
 | Camada             | Tecnologias                                             |
 | ------------------ | ------------------------------------------------------- |
 | **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS e React Router |
-| **Back-end**       | Node.js, Express 5 e JavaScript                         |
+| **Back-end**       | Node.js, Express 5 e TypeScript                         |
 | **Banco de dados** | PostgreSQL 17, com migrations em SQL (node-pg-migrate)  |
 | **Autenticação**   | JWT e bcrypt, na API                                    |
 | **Testes**         | Vitest, Testing Library e Supertest                     |
@@ -131,8 +131,9 @@ flowchart LR
 │   │   ├── errors/         # Erros HTTP
 │   │   ├── middlewares/    # Autenticação e tratamento de erros
 │   │   ├── modules/        # auth, clientes, reservas e usuarios
-│   │   ├── app.js          # Rotas
-│   │   └── server.js       # Inicialização
+│   │   ├── types/          # Tipos que estendem o Express
+│   │   ├── app.ts          # Rotas
+│   │   └── server.ts       # Inicialização
 │   └── test/               # Testes da API com banco real
 ├── front-end/
 │   └── src/
@@ -177,7 +178,7 @@ Estes são os requisitos definidos para o sistema completo. Nem todos foram conc
 
 ## Próximos passos
 
-1. **Back-end:** TypeScript, controle de acesso e capacidade garantida sob concorrência
+1. **Back-end:** camadas, controle de acesso e capacidade garantida sob concorrência
 2. **Engenharia de dados:** ingestão incremental, modelo dimensional com dbt, testes de qualidade e painel de indicadores
 3. **Integração:** interface ligada à API e testes de ponta a ponta
 4. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático

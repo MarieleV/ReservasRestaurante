@@ -1,22 +1,30 @@
-const HttpError = require('../../errors/HttpError');
-const Cliente = require('../clientes/clienteModel');
-const Reserva = require('./reservaModel');
+import type { RequestHandler } from 'express';
+import HttpError from '../../errors/HttpError.ts';
+import Cliente from '../clientes/clienteModel.ts';
+import Reserva, { type StatusReserva } from './reservaModel.ts';
 
 const HORARIO_ABERTURA = 10;
 const HORARIO_FECHAMENTO = 22;
 
 const naoEncontrada = () => new HttpError(404, 'Reserva não encontrada.');
 
-function lerDataHora(valor) {
+/** Formato esperado do corpo. A validação completa dos tipos entra com o Zod. */
+interface CorpoReserva {
+  numeroPessoas?: number;
+  dataHora?: string;
+  status?: StatusReserva;
+}
+
+function lerDataHora(valor: string) {
   const data = new Date(valor);
   if (Number.isNaN(data.getTime())) throw new HttpError(400, 'Data e hora em formato inválido.');
   data.setSeconds(0, 0);
   return data;
 }
 
-exports.criar = async (req, res) => {
-  const { numeroPessoas, dataHora } = req.body ?? {};
-  if (!Number.isInteger(numeroPessoas) || numeroPessoas <= 0 || !dataHora) {
+export const criar: RequestHandler = async (req, res) => {
+  const { numeroPessoas, dataHora } = (req.body ?? {}) as CorpoReserva;
+  if (numeroPessoas === undefined || !Number.isInteger(numeroPessoas) || numeroPessoas <= 0 || !dataHora) {
     throw new HttpError(400, 'Informe o número de pessoas e a data e hora da reserva.');
   }
 
@@ -36,12 +44,12 @@ exports.criar = async (req, res) => {
   res.status(201).json({ id });
 };
 
-exports.listar = async (req, res) => {
+export const listar: RequestHandler = async (_req, res) => {
   res.json(await Reserva.listarTodas());
 };
 
-exports.atualizar = async (req, res) => {
-  const { numeroPessoas, dataHora, status } = req.body ?? {};
+export const atualizar: RequestHandler<{ id: string }> = async (req, res) => {
+  const { numeroPessoas, dataHora, status } = (req.body ?? {}) as CorpoReserva;
   if (numeroPessoas === undefined && dataHora === undefined && status === undefined) {
     throw new HttpError(400, 'Informe ao menos um campo para atualizar.');
   }
@@ -55,7 +63,7 @@ exports.atualizar = async (req, res) => {
   res.status(204).end();
 };
 
-exports.excluir = async (req, res) => {
+export const excluir: RequestHandler<{ id: string }> = async (req, res) => {
   if (!(await Reserva.excluir(req.params.id))) throw naoEncontrada();
   res.status(204).end();
 };

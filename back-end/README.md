@@ -1,6 +1,6 @@
 # API do Restaurante Nobre
 
-Node.js, Express e PostgreSQL. Precisa do Node.js 22.12 ou mais recente e do Docker.
+Node.js, TypeScript, Express e PostgreSQL. Precisa do Node.js 22.12 ou mais recente e do Docker.
 
 ## Como rodar
 
@@ -25,16 +25,18 @@ A API responde em `http://localhost:3000/api`.
 
 ## Scripts
 
-| Comando               | O que faz                                         |
-| --------------------- | ------------------------------------------------- |
-| `npm run dev`         | Inicia e reinicia a cada alteração                |
-| `npm start`           | Inicia sem observar alterações                    |
-| `npm run db:migrate`  | Aplica as migrations pendentes                    |
-| `npm run db:rollback` | Desfaz a última migration                         |
-| `npm run db:seed`     | Insere dados fictícios, somente em banco local    |
-| `npm test`            | Roda os testes em um banco separado, `nobre_test` |
-| `npm run check`       | Formatação, lint e testes, como no CI             |
-| `npm run format`      | Corrige a formatação                              |
+| Comando               | O que faz                                           |
+| --------------------- | --------------------------------------------------- |
+| `npm run dev`         | Inicia e reinicia a cada alteração                  |
+| `npm run build`       | Gera a versão de produção em `dist/`                |
+| `npm start`           | Inicia a versão gerada pelo build                   |
+| `npm run typecheck`   | Verifica os tipos, inclusive nos testes             |
+| `npm run db:migrate`  | Aplica as migrations pendentes                      |
+| `npm run db:rollback` | Desfaz a última migration                           |
+| `npm run db:seed`     | Insere dados fictícios, somente em banco local      |
+| `npm test`            | Roda os testes em um banco separado, `nobre_test`   |
+| `npm run check`       | Formatação, lint, tipos, testes e build, como no CI |
+| `npm run format`      | Corrige a formatação                                |
 
 ## Contas fictícias do seed
 

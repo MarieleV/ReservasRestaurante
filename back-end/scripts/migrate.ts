@@ -1,13 +1,14 @@
-// Uso: node scripts/migrate.js [up|down]
-const path = require('node:path');
-const { runner } = require('node-pg-migrate');
-const env = require('../src/config/env');
+// Uso: tsx scripts/migrate.ts [up|down]
+import path from 'node:path';
+import { runner } from 'node-pg-migrate';
+import env from '../src/config/env.ts';
+import { mensagemDoErro } from '../src/errors/mensagemDoErro.ts';
 
 const direction = process.argv[2] === 'down' ? 'down' : 'up';
 
 runner({
   databaseUrl: env.database,
-  dir: path.join(__dirname, '..', 'migrations'),
+  dir: path.join(import.meta.dirname, '..', 'migrations'),
   migrationsTable: 'pgmigrations',
   direction,
   count: direction === 'down' ? 1 : Infinity,
@@ -19,6 +20,6 @@ runner({
     for (const { name } of migrations) console.log(`${verbo}: ${name}`);
   })
   .catch((err) => {
-    console.error('Falha nas migrations:', err.message || err.code);
+    console.error('Falha nas migrations:', mensagemDoErro(err));
     process.exitCode = 1;
   });
