@@ -4,9 +4,7 @@ import * as usuarioController from './usuarioController.ts';
 
 const router = express.Router();
 
-// Cadastro público
-router.post('/', usuarioController.criar);
-
+// O cadastro é feito em /api/clientes.
 router.use(autenticar);
 
 router.get('/', exigirPapel('admin'), usuarioController.listar);

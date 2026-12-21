@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { api, db, entrarComoCliente, limparBanco } from './api.ts';
 
-let auth: { Authorization: string };
+let auth: { Cookie: string };
 let clienteId: number;
 
 beforeEach(async () => {

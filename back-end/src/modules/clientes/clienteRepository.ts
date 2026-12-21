@@ -1,4 +1,5 @@
 import db from '../../config/db.ts';
+import type { Conexao } from '../../config/transacao.ts';
 
 export interface ClienteResumo {
   id: number;
@@ -11,8 +12,8 @@ export interface ClienteResumo {
 }
 
 const clienteRepository = {
-  async criar(usuarioId: number): Promise<number> {
-    const { rows } = await db.query<{ id: number }>('INSERT INTO clientes (usuario_id) VALUES ($1) RETURNING id', [
+  async criar(usuarioId: number, conexao: Conexao): Promise<number> {
+    const { rows } = await conexao.query<{ id: number }>('INSERT INTO clientes (usuario_id) VALUES ($1) RETURNING id', [
       usuarioId,
     ]);
     return rows[0].id;

@@ -1,4 +1,5 @@
 import db from '../../config/db.ts';
+import type { Conexao } from '../../config/transacao.ts';
 
 const COLUNAS_PUBLICAS = 'id, nome, email, cpf, telefone';
 
@@ -10,7 +11,7 @@ export interface Usuario {
   telefone: string | null;
 }
 
-interface NovoUsuario {
+export interface NovoUsuario {
   nome: string;
   cpf: string;
   email: string;
@@ -24,8 +25,8 @@ interface Credenciais {
 }
 
 const usuarioRepository = {
-  async criar({ nome, cpf, telefone, email, senhaHash }: NovoUsuario): Promise<number> {
-    const { rows } = await db.query<{ id: number }>(
+  async criar({ nome, cpf, telefone, email, senhaHash }: NovoUsuario, conexao: Conexao): Promise<number> {
+    const { rows } = await conexao.query<{ id: number }>(
       'INSERT INTO usuarios (nome, cpf, telefone, email, senha_hash) VALUES ($1, $2, $3, $4, $5) RETURNING id',
       [nome, cpf, telefone, email, senhaHash],
     );
