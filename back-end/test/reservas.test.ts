@@ -33,6 +33,7 @@ describe('criar reserva', () => {
         numeroPessoas: 4,
         dataHora: new Date(quartaFeira('13:00')).toISOString(),
         status: 'pendente',
+        observacoes: null,
         nomeCliente: 'Ana Lima',
       },
     ]);
@@ -42,15 +43,29 @@ describe('criar reserva', () => {
     ['data passada', { dataHora: '2020-01-01T13:00:00-03:00' }],
     ['horário fechado', { dataHora: quartaFeira('08:00') }],
     ['data inválida', { dataHora: 'ontem' }],
+    ['fim de semana', { dataHora: '2099-03-07T13:00:00-03:00' }],
+    ['horário fora da grade', { dataHora: quartaFeira('13:15') }],
     ['zero pessoas', { numeroPessoas: 0 }],
+    ['mais de 20 pessoas', { numeroPessoas: 21 }],
+    ['observação longa demais', { observacoes: 'a'.repeat(501) }],
     ['número de pessoas em texto', { numeroPessoas: 'dois' }],
   ])('recusa %s', async (_, dados) => {
     await reservar(dados).expect(400);
   });
 
-  it('recusa reserva repetida, mas aceita depois de cancelar', async () => {
-    const { body } = await reservar().expect(201);
-    await reservar().expect(409);
+  it('aceita o último horário e o número máximo de pessoas', async () => {
+    await reservar({ dataHora: quartaFeira('22:00'), numeroPessoas: 20 }).expect(201);
+  });
+
+  it('indica o campo recusado por uma regra', async () => {
+    const { body } = await reservar({ dataHora: quartaFeira('16:00') }).expect(400);
+    expect(body.campos).toMatchObject([{ campo: 'dataHora' }]);
+  });
+
+  it('aceita uma reserva ativa por dia, e outra depois de cancelar', async () => {
+    // Às 22:00 já é o dia seguinte em UTC, mas ainda é o mesmo dia no restaurante.
+    const { body } = await reservar({ dataHora: quartaFeira('22:00') }).expect(201);
+    await reservar({ dataHora: quartaFeira('12:00') }).expect(409);
     await api.put(`/api/reservas/${body.id}`).set(auth).send({ status: 'cancelada' }).expect(204);
     await reservar().expect(201);
   });
@@ -62,6 +77,31 @@ describe('atualizar e excluir', () => {
     await api.put(`/api/reservas/${body.id}`).set(auth).send({ numeroPessoas: 6 }).expect(204);
     const lista = await api.get('/api/reservas').set(auth);
     expect(lista.body[0]).toMatchObject({ numeroPessoas: 6, status: 'pendente' });
+  });
+
+  it('aplica as regras de data também na edição', async () => {
+    const { body } = await reservar().expect(201);
+    const alterar = (dataHora: string) => api.put(`/api/reservas/${body.id}`).set(auth).send({ dataHora });
+    await alterar(quartaFeira('16:00')).expect(400);
+    await alterar('2020-01-01T13:00:00-03:00').expect(400);
+    await alterar(quartaFeira('19:30')).expect(204);
+  });
+
+  it('não deixa mover uma reserva para um dia que já tem outra', async () => {
+    const outroDia = '2099-03-04T13:00:00-03:00';
+    await reservar({ dataHora: outroDia }).expect(201);
+    const { body } = await reservar().expect(201);
+    await api.put(`/api/reservas/${body.id}`).set(auth).send({ dataHora: outroDia }).expect(409);
+  });
+
+  it('guarda, mantém e apaga as observações', async () => {
+    const { body } = await reservar({ observacoes: ' Aniversário ' }).expect(201);
+    const alterar = (dados: object) => api.put(`/api/reservas/${body.id}`).set(auth).send(dados).expect(204);
+    const observacoes = async () => (await api.get('/api/reservas').set(auth)).body[0].observacoes;
+    await alterar({ numeroPessoas: 5 });
+    expect(await observacoes()).toBe('Aniversário');
+    await alterar({ observacoes: '' });
+    expect(await observacoes()).toBeNull();
   });
 
   it('recusa status desconhecido e corpo vazio', async () => {
