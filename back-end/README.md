@@ -23,6 +23,29 @@ Node.js, TypeScript, Express e PostgreSQL. Precisa do Node.js 22.12 ou mais rece
 
 A API responde em `http://localhost:3000/api`.
 
+## Organização
+
+Cada módulo em `src/modules` segue as mesmas camadas:
+
+| Arquivo       | Responsabilidade                                        |
+| ------------- | ------------------------------------------------------- |
+| `*Routes`     | Liga cada endereço ao controller                        |
+| `*Schemas`    | Descreve e valida a entrada com Zod                     |
+| `*Controller` | Lê a requisição, chama o service e monta a resposta     |
+| `*Service`    | Aplica as regras de negócio, sem conhecer rotas nem SQL |
+| `*Repository` | Executa o SQL. É a única camada que acessa o banco      |
+
+## Formato dos erros
+
+Todo erro devolve `message`. Quando há dados inválidos, a resposta 400 traz também `campos`:
+
+```json
+{
+  "message": "Há dados inválidos na requisição.",
+  "campos": [{ "campo": "numeroPessoas", "mensagem": "Informe um número inteiro maior que zero." }]
+}
+```
+
 ## Scripts
 
 | Comando               | O que faz                                           |

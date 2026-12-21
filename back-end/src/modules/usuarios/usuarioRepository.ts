@@ -1,7 +1,5 @@
-import bcrypt from 'bcrypt';
 import db from '../../config/db.ts';
 
-const CUSTO_HASH = 10;
 const COLUNAS_PUBLICAS = 'id, nome, email, cpf, telefone';
 
 export interface Usuario {
@@ -12,12 +10,12 @@ export interface Usuario {
   telefone: string | null;
 }
 
-export interface NovoUsuario {
+interface NovoUsuario {
   nome: string;
   cpf: string;
   email: string;
-  telefone?: string;
-  senha: string;
+  telefone?: string | null;
+  senhaHash: string;
 }
 
 interface Credenciais {
@@ -25,9 +23,8 @@ interface Credenciais {
   senhaHash: string;
 }
 
-const Usuario = {
-  async criar({ nome, cpf, telefone, email, senha }: NovoUsuario): Promise<number> {
-    const senhaHash = await bcrypt.hash(senha, CUSTO_HASH);
+const usuarioRepository = {
+  async criar({ nome, cpf, telefone, email, senhaHash }: NovoUsuario): Promise<number> {
     const { rows } = await db.query<{ id: number }>(
       'INSERT INTO usuarios (nome, cpf, telefone, email, senha_hash) VALUES ($1, $2, $3, $4, $5) RETURNING id',
       [nome, cpf, telefone, email, senhaHash],
@@ -40,7 +37,7 @@ const Usuario = {
     return rows;
   },
 
-  async buscarPorId(id: string): Promise<Usuario | undefined> {
+  async buscarPorId(id: number): Promise<Usuario | undefined> {
     const { rows } = await db.query<Usuario>(`SELECT ${COLUNAS_PUBLICAS} FROM usuarios WHERE id = $1`, [id]);
     return rows[0];
   },
@@ -55,8 +52,10 @@ const Usuario = {
   },
 
   /** Campos ausentes mantêm o valor atual. Devolve `false` se o usuário não existir. */
-  async atualizar(id: string, { nome, email, telefone, senha }: Partial<Omit<NovoUsuario, 'cpf'>>): Promise<boolean> {
-    const senhaHash = senha ? await bcrypt.hash(senha, CUSTO_HASH) : null;
+  async atualizar(
+    id: number,
+    { nome, email, telefone, senhaHash }: Partial<Omit<NovoUsuario, 'cpf'>>,
+  ): Promise<boolean> {
     const { rowCount } = await db.query(
       `UPDATE usuarios
        SET nome = COALESCE($2, nome),
@@ -69,10 +68,10 @@ const Usuario = {
     return (rowCount ?? 0) > 0;
   },
 
-  async excluir(id: string): Promise<boolean> {
+  async excluir(id: number): Promise<boolean> {
     const { rowCount } = await db.query('DELETE FROM usuarios WHERE id = $1', [id]);
     return (rowCount ?? 0) > 0;
   },
 };
 
-export default Usuario;
+export default usuarioRepository;

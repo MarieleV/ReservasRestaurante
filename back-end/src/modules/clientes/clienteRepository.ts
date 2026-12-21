@@ -10,7 +10,7 @@ export interface ClienteResumo {
   reservasAtivas: number;
 }
 
-const Cliente = {
+const clienteRepository = {
   async criar(usuarioId: number): Promise<number> {
     const { rows } = await db.query<{ id: number }>('INSERT INTO clientes (usuario_id) VALUES ($1) RETURNING id', [
       usuarioId,
@@ -37,7 +37,7 @@ const Cliente = {
   },
 
   /** Exclui o usuário dono do cadastro; o cliente e as reservas saem em cascata. */
-  async excluir(id: string): Promise<boolean> {
+  async excluir(id: number): Promise<boolean> {
     const { rowCount } = await db.query(
       'DELETE FROM usuarios WHERE id = (SELECT usuario_id FROM clientes WHERE id = $1)',
       [id],
@@ -46,4 +46,4 @@ const Cliente = {
   },
 };
 
-export default Cliente;
+export default clienteRepository;

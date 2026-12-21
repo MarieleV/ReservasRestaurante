@@ -1,6 +1,7 @@
 import db from '../../config/db.ts';
 
-export type StatusReserva = 'pendente' | 'confirmada' | 'cancelada';
+export const STATUS_RESERVA = ['pendente', 'confirmada', 'cancelada'] as const;
+export type StatusReserva = (typeof STATUS_RESERVA)[number];
 
 export interface ReservaResumo {
   id: number;
@@ -10,15 +11,15 @@ export interface ReservaResumo {
   nomeCliente: string;
 }
 
-interface NovaReserva {
+export interface NovaReserva {
   clienteId: number;
   numeroPessoas: number;
   dataHora: Date;
 }
 
-type AlteracaoReserva = Partial<Pick<ReservaResumo, 'numeroPessoas' | 'dataHora' | 'status'>>;
+export type AlteracaoReserva = Partial<Pick<ReservaResumo, 'numeroPessoas' | 'dataHora' | 'status'>>;
 
-const Reserva = {
+const reservaRepository = {
   async criar({ clienteId, numeroPessoas, dataHora }: NovaReserva): Promise<number> {
     const { rows } = await db.query<{ id: number }>(
       'INSERT INTO reservas (cliente_id, numero_pessoas, data_hora) VALUES ($1, $2, $3) RETURNING id',
@@ -47,7 +48,7 @@ const Reserva = {
   },
 
   /** Campos ausentes mantêm o valor atual. Devolve `false` se a reserva não existir. */
-  async atualizar(id: string, { numeroPessoas, dataHora, status }: AlteracaoReserva): Promise<boolean> {
+  async atualizar(id: number, { numeroPessoas, dataHora, status }: AlteracaoReserva): Promise<boolean> {
     const { rowCount } = await db.query(
       `UPDATE reservas
        SET numero_pessoas = COALESCE($2, numero_pessoas),
@@ -59,10 +60,10 @@ const Reserva = {
     return (rowCount ?? 0) > 0;
   },
 
-  async excluir(id: string): Promise<boolean> {
+  async excluir(id: number): Promise<boolean> {
     const { rowCount } = await db.query('DELETE FROM reservas WHERE id = $1', [id]);
     return (rowCount ?? 0) > 0;
   },
 };
 
-export default Reserva;
+export default reservaRepository;
