@@ -1,6 +1,6 @@
-const express = require('express');
-const authMiddleware = require('../../middlewares/authMiddleware');
-const usuarioController = require('./usuarioController');
+import express from 'express';
+import authMiddleware from '../../middlewares/authMiddleware.ts';
+import * as usuarioController from './usuarioController.ts';
 
 const router = express.Router();
 
@@ -10,4 +10,4 @@ router.get('/:id', authMiddleware, usuarioController.buscarPorId);
 router.put('/:id', authMiddleware, usuarioController.atualizar);
 router.delete('/:id', authMiddleware, usuarioController.excluir);
 
-module.exports = router;
+export default router;

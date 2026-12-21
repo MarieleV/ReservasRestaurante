@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    globalSetup: './test/globalSetup.mjs',
+    globalSetup: './test/globalSetup.ts',
     // Os arquivos compartilham o mesmo banco, então rodam um de cada vez.
     fileParallelism: false,
     env: {

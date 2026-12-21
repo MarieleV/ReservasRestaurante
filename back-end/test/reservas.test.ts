@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { api, db, entrarComoCliente, limparBanco } from './api.mjs';
+import { api, db, entrarComoCliente, limparBanco } from './api.ts';
 
-let auth;
+let auth: { Authorization: string };
 
 beforeEach(async () => {
   await limparBanco();
@@ -10,13 +10,13 @@ beforeEach(async () => {
 afterAll(() => db.end());
 
 /** Uma quarta-feira do ano que vem, para o teste não vencer com o tempo. */
-function quartaFeira(hora) {
+function quartaFeira(hora: string) {
   const data = new Date(Date.UTC(new Date().getUTCFullYear() + 1, 2, 1, 12));
   while (data.getUTCDay() !== 3) data.setUTCDate(data.getUTCDate() + 1);
   return `${data.toISOString().slice(0, 10)}T${hora}:00-03:00`;
 }
 
-const reservar = (dados) =>
+const reservar = (dados: Record<string, unknown> = {}) =>
   api
     .post('/api/reservas')
     .set(auth)

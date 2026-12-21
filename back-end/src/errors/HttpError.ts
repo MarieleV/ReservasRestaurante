@@ -1,10 +1,12 @@
 /** Erro esperado, cuja mensagem pode ser mostrada a quem chamou a API. */
 class HttpError extends Error {
-  constructor(status, message) {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
     super(message);
     this.name = 'HttpError';
     this.status = status;
   }
 }
 
-module.exports = HttpError;
+export default HttpError;

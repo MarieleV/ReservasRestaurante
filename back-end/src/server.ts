@@ -1,12 +1,13 @@
-const env = require('./config/env');
-const db = require('./config/db');
-const app = require('./app');
+import env from './config/env.ts';
+import db from './config/db.ts';
+import app from './app.ts';
+import { mensagemDoErro } from './errors/mensagemDoErro.ts';
 
 async function iniciar() {
   try {
     await db.query('SELECT 1');
   } catch (err) {
-    console.error('Não foi possível conectar ao banco de dados:', err.message || err.code);
+    console.error('Não foi possível conectar ao banco de dados:', mensagemDoErro(err));
     process.exit(1);
   }
 
