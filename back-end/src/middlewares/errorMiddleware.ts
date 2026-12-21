@@ -1,0 +1,54 @@
+import type { ErrorRequestHandler } from 'express';
+import HttpError from '../errors/HttpError.ts';
+
+const CAMPOS_UNICOS: Record<string, string> = {
+  usuarios_email_unico: 'Este e-mail já está em uso.',
+  usuarios_cpf_unico: 'Este CPF já está em uso.',
+};
+
+// Códigos do PostgreSQL causados por dados enviados de forma incorreta.
+const CODIGOS_DADO_INVALIDO = new Set([
+  '22001', // texto maior que a coluna
+  '22003', // número fora do intervalo
+  '22007', // data em formato inválido
+  '22008', // data fora do intervalo
+  '22P02', // tipo inválido, como texto no lugar de número
+  '23502', // campo obrigatório ausente
+  '23514', // regra CHECK violada
+]);
+
+/** Campos que o Express e o PostgreSQL acrescentam aos erros. */
+interface ErroExterno {
+  type?: string;
+  code?: string;
+  constraint?: string;
+}
+
+function traduzir(erro: unknown): HttpError | null {
+  if (erro instanceof HttpError) return erro;
+  if (typeof erro !== 'object' || erro === null) return null;
+
+  const err: ErroExterno = erro;
+  if (err.type === 'entity.parse.failed') return new HttpError(400, 'O corpo da requisição não é um JSON válido.');
+  if (err.type === 'entity.too.large') return new HttpError(413, 'O corpo da requisição é grande demais.');
+  if (err.code === '23505')
+    return new HttpError(409, CAMPOS_UNICOS[err.constraint ?? ''] ?? 'Este registro já existe.');
+  if (err.code && CODIGOS_DADO_INVALIDO.has(err.code)) return new HttpError(400, 'Há dados inválidos na requisição.');
+  return null;
+}
+
+// O Express identifica o tratador de erros pelos quatro parâmetros.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const errorMiddleware: ErrorRequestHandler = (err: unknown, req, res, _next) => {
+  const esperado = traduzir(err);
+  if (esperado) {
+    res.status(esperado.status).json({ message: esperado.message, campos: esperado.campos });
+    return;
+  }
+
+  // O detalhe fica só no log: pode revelar a estrutura do banco.
+  console.error(`Erro em ${req.method} ${req.path}:`, err);
+  res.status(500).json({ message: 'Erro interno. Tente novamente mais tarde.' });
+};
+
+export default errorMiddleware;

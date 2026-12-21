@@ -1,9 +1,11 @@
-const js = require('@eslint/js');
-const { defineConfig } = require('eslint/config');
-const globals = require('globals');
+import js from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
-module.exports = defineConfig([
+export default defineConfig([
+  globalIgnores(['dist']),
   js.configs.recommended,
+  tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
-  { files: ['**/*.js'], languageOptions: { sourceType: 'commonjs' } },
 ]);
