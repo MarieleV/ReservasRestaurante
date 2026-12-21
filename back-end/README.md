@@ -35,6 +35,18 @@ Cada módulo em `src/modules` segue as mesmas camadas:
 | `*Service`    | Aplica as regras de negócio, sem conhecer rotas nem SQL |
 | `*Repository` | Executa o SQL. É a única camada que acessa o banco      |
 
+## Sessão
+
+| Rota                    | O que faz                                            |
+| ----------------------- | ---------------------------------------------------- |
+| `POST /api/auth/login`  | Confere e-mail e senha e grava o cookie `sessao`     |
+| `GET /api/auth/me`      | Devolve id, nome, e-mail e papel de quem está logado |
+| `POST /api/auth/logout` | Apaga o cookie                                       |
+
+A sessão dura 1 hora e é um JWT guardado em cookie `HttpOnly`, `Secure` e `SameSite=Strict`: o JavaScript da página não consegue ler o token, e outros sites não conseguem usá-lo. Sair apaga o cookie do navegador, mas não invalida uma cópia do token antes do vencimento.
+
+Depois de 10 senhas erradas em 15 minutos, o endereço IP recebe 429 até o fim do período.
+
 ## Quem pode fazer o quê
 
 | Ação                                | Cliente                      | Administrador     |

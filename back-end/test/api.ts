@@ -20,8 +20,9 @@ export const ANA = {
 export const BRUNO = { ...ANA, nome: 'Bruno Mendes', email: 'bruno@email.com', cpf: '11144477735' };
 
 async function entrar(email: string, senha: string) {
-  const { body } = await api.post('/api/auth/login').send({ email, senha }).expect(200);
-  return { userId: body.userId as number, auth: { Authorization: `Bearer ${body.token}` } };
+  const res = await api.post('/api/auth/login').send({ email, senha }).expect(200);
+  const [cookie] = res.get('Set-Cookie') ?? [];
+  return { userId: res.body.id as number, auth: { Cookie: cookie.split(';')[0] } };
 }
 
 /** Não existe cadastro de admin pela API, então ele é criado direto no banco. */
@@ -34,7 +35,7 @@ export async function entrarComoAdmin() {
   return entrar('admin@email.com', 'senha-admin');
 }
 
-/** Cadastra um cliente e devolve o id dele e o cabeçalho de autenticação. */
+/** Cadastra um cliente e devolve o id dele e o cabeçalho com a sessão. */
 export async function entrarComoCliente(dados = ANA) {
   const { body } = await api.post('/api/clientes').send(dados).expect(201);
   return { clienteId: body.id as number, ...(await entrar(dados.email, dados.senha)) };

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ANA, api, db, entrarComoCliente, limparBanco } from './api.ts';
 
-let auth: { Authorization: string };
+let auth: { Cookie: string };
 
 beforeAll(async () => {
   await limparBanco();

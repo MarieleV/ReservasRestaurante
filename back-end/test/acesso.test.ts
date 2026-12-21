@@ -67,7 +67,7 @@ describe('cliente e as ações do restaurante', () => {
     await api.put(reserva).set(ana.auth).send({ status: 'cancelada' }).expect(204);
   });
 
-  it('exclui a própria conta, e o token deixa de valer', async () => {
+  it('exclui a própria conta, e a sessão deixa de valer', async () => {
     await api.delete(`/api/usuarios/${ana.userId}`).set(ana.auth).expect(204);
     await api.get('/api/reservas').set(ana.auth).expect(401);
   });

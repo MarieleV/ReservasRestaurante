@@ -4,7 +4,7 @@ import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
 import usuarioRepository from './usuarioRepository.ts';
 import type { DadosAlteracaoUsuario, DadosNovoUsuario } from './usuarioSchemas.ts';
 
-const CUSTO_HASH = 10;
+export const CUSTO_HASH = 10;
 
 const naoEncontrado = () => new HttpError(404, 'Usuário não encontrado.');
 
