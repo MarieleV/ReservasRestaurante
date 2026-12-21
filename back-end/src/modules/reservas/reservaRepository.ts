@@ -19,6 +19,14 @@ export interface NovaReserva {
 
 export type AlteracaoReserva = Partial<Pick<ReservaResumo, 'numeroPessoas' | 'dataHora' | 'status'>>;
 
+/**
+ * Quais reservas a consulta alcança: as de um cliente ou as de todos.
+ * O filtro fica no SQL, para a conferência e a alteração serem uma única operação.
+ */
+export type Alcance = { clienteId: number } | 'todas';
+
+const filtroDeCliente = (alcance: Alcance) => (alcance === 'todas' ? null : alcance.clienteId);
+
 const reservaRepository = {
   async criar({ clienteId, numeroPessoas, dataHora }: NovaReserva): Promise<number> {
     const { rows } = await db.query<{ id: number }>(
@@ -28,14 +36,18 @@ const reservaRepository = {
     return rows[0].id;
   },
 
-  async listarTodas(): Promise<ReservaResumo[]> {
-    const { rows } = await db.query<ReservaResumo>(`
+  async listar(alcance: Alcance): Promise<ReservaResumo[]> {
+    const { rows } = await db.query<ReservaResumo>(
+      `
       SELECT r.id, r.numero_pessoas AS "numeroPessoas", r.data_hora AS "dataHora", r.status, u.nome AS "nomeCliente"
       FROM reservas r
       JOIN clientes c ON c.id = r.cliente_id
       JOIN usuarios u ON u.id = c.usuario_id
+      WHERE $1::int IS NULL OR r.cliente_id = $1
       ORDER BY r.data_hora
-    `);
+    `,
+      [filtroDeCliente(alcance)],
+    );
     return rows;
   },
 
@@ -47,21 +59,28 @@ const reservaRepository = {
     return (rowCount ?? 0) > 0;
   },
 
-  /** Campos ausentes mantêm o valor atual. Devolve `false` se a reserva não existir. */
-  async atualizar(id: number, { numeroPessoas, dataHora, status }: AlteracaoReserva): Promise<boolean> {
+  /** Campos ausentes mantêm o valor atual. Devolve `false` se não houver essa reserva no alcance. */
+  async atualizar(
+    alcance: Alcance,
+    id: number,
+    { numeroPessoas, dataHora, status }: AlteracaoReserva,
+  ): Promise<boolean> {
     const { rowCount } = await db.query(
       `UPDATE reservas
        SET numero_pessoas = COALESCE($2, numero_pessoas),
            data_hora = COALESCE($3, data_hora),
            status = COALESCE($4, status)
-       WHERE id = $1`,
-      [id, numeroPessoas, dataHora, status],
+       WHERE id = $1 AND ($5::int IS NULL OR cliente_id = $5)`,
+      [id, numeroPessoas, dataHora, status, filtroDeCliente(alcance)],
     );
     return (rowCount ?? 0) > 0;
   },
 
-  async excluir(id: number): Promise<boolean> {
-    const { rowCount } = await db.query('DELETE FROM reservas WHERE id = $1', [id]);
+  async excluir(alcance: Alcance, id: number): Promise<boolean> {
+    const { rowCount } = await db.query('DELETE FROM reservas WHERE id = $1 AND ($2::int IS NULL OR cliente_id = $2)', [
+      id,
+      filtroDeCliente(alcance),
+    ]);
     return (rowCount ?? 0) > 0;
   },
 };

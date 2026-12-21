@@ -18,11 +18,6 @@ const clienteRepository = {
     return rows[0].id;
   },
 
-  async buscarPorUsuario(usuarioId: number): Promise<{ id: number } | undefined> {
-    const { rows } = await db.query<{ id: number }>('SELECT id FROM clientes WHERE usuario_id = $1', [usuarioId]);
-    return rows[0];
-  },
-
   async listarTodos(): Promise<ClienteResumo[]> {
     const { rows } = await db.query<ClienteResumo>(`
       SELECT c.id, u.nome, u.email, u.cpf, u.telefone, c.criado_em AS "criadoEm",

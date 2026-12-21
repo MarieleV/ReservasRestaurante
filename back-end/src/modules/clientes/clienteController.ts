@@ -14,6 +14,6 @@ export const listar: RequestHandler = async (_req, res) => {
 
 export const excluir: RequestHandler = async (req, res) => {
   const { id } = validar(parametroId, req.params);
-  await clienteService.excluir(id);
+  await clienteService.excluir(req.usuario, id);
   res.status(204).end();
 };

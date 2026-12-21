@@ -35,6 +35,19 @@ Cada módulo em `src/modules` segue as mesmas camadas:
 | `*Service`    | Aplica as regras de negócio, sem conhecer rotas nem SQL |
 | `*Repository` | Executa o SQL. É a única camada que acessa o banco      |
 
+## Quem pode fazer o quê
+
+| Ação                                | Cliente                      | Administrador     |
+| ----------------------------------- | ---------------------------- | ----------------- |
+| Listar usuários e clientes          | Não                          | Sim               |
+| Ver ou excluir uma conta            | Somente a própria            | Qualquer uma      |
+| Alterar uma conta                   | Somente a própria            | Somente a própria |
+| Criar reserva                       | Sim                          | Não               |
+| Listar, alterar ou excluir reservas | Somente as próprias          | Todas             |
+| Mudar o status da reserva           | Somente cancelar as próprias | Qualquer status   |
+
+O papel é lido do banco a cada requisição. Ações restritas ao administrador respondem 403, e dados de outra pessoa respondem 404, para não revelar que existem.
+
 ## Formato dos erros
 
 Todo erro devolve `message`. Quando há dados inválidos, a resposta 400 traz também `campos`:

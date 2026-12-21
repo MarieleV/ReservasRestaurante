@@ -52,7 +52,7 @@ describe('erros de validação', () => {
 });
 
 it('atualiza o usuário e mantém a senha quando ela não é enviada', async () => {
-  const { userId } = await entrarComoCliente({ ...ANA, email: 'bia@email.com', cpf: '39053344705' });
+  const { userId, auth } = await entrarComoCliente({ ...ANA, email: 'bia@email.com', cpf: '39053344705' });
   await api.put(`/api/usuarios/${userId}`).set(auth).send({ nome: 'Bia', email: 'bia@email.com' }).expect(204);
 
   const { body } = await api.get(`/api/usuarios/${userId}`).set(auth).expect(200);
