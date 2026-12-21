@@ -1,7 +1,13 @@
-import type { z } from 'zod';
-import { novoUsuarioSchema, telefone } from '../usuarios/usuarioSchemas.ts';
+import { z } from 'zod';
+import { cpfValido, somenteNumeros } from '../../validation/cpf.ts';
+import { email, nome, senha, telefone } from '../usuarios/usuarioSchemas.ts';
 
-/** O restaurante precisa do telefone para falar com o cliente, então aqui ele é obrigatório. */
-export const novoClienteSchema = novoUsuarioSchema.extend({ telefone });
+export const novoClienteSchema = z.object({
+  nome,
+  email,
+  cpf: z.string('Informe o CPF.').trim().refine(cpfValido, 'Informe um CPF válido.').transform(somenteNumeros),
+  telefone,
+  senha,
+});
 
 export type DadosNovoCliente = z.infer<typeof novoClienteSchema>;

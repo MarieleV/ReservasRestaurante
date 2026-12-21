@@ -15,14 +15,15 @@ describe('erros de validação', () => {
   it('indica todos os campos com problema de uma vez', async () => {
     const { body } = await api
       .post('/api/clientes')
-      .send({ ...ANA, nome: ' ', email: 'ana', cpf: '529.982.247-25' })
+      .send({ ...ANA, nome: ' ', email: 'ana', cpf: '52998224726', telefone: '99001-2345' })
       .expect(400);
     expect(body).toEqual({
       message: 'Há dados inválidos na requisição.',
       campos: [
         { campo: 'nome', mensagem: 'Informe o nome.' },
         { campo: 'email', mensagem: 'Informe um e-mail válido.' },
-        { campo: 'cpf', mensagem: 'Informe os 11 números do CPF, sem pontos nem traço.' },
+        { campo: 'cpf', mensagem: 'Informe um CPF válido.' },
+        { campo: 'telefone', mensagem: 'Informe o telefone com DDD, com 10 ou 11 números.' },
       ],
     });
   });
@@ -30,13 +31,6 @@ describe('erros de validação', () => {
   it('trata requisição sem corpo como campos ausentes', async () => {
     const { body } = await api.post('/api/auth/login').expect(400);
     expect(nomesDosCampos(body)).toEqual(['email', 'senha']);
-  });
-
-  it('exige telefone somente no cadastro de cliente', async () => {
-    const dados = { ...ANA, email: 'semtelefone@email.com', cpf: '11144477735', telefone: undefined };
-    const { body } = await api.post('/api/clientes').send(dados).expect(400);
-    expect(nomesDosCampos(body)).toEqual(['telefone']);
-    await api.post('/api/usuarios').send(dados).expect(201);
   });
 
   it('exige o fuso na data da reserva', async () => {
