@@ -179,7 +179,7 @@ Estes são os requisitos definidos para o sistema completo. Nem todos foram conc
 
 ## Próximos passos
 
-1. **Back-end:** regras de reserva centralizadas e capacidade garantida sob concorrência
+1. **Back-end:** capacidade garantida sob concorrência
 2. **Engenharia de dados:** ingestão incremental, modelo dimensional com dbt, testes de qualidade e painel de indicadores
 3. **Integração:** interface ligada à API e testes de ponta a ponta
 4. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático

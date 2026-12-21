@@ -66,6 +66,18 @@ Depois de 10 senhas erradas em 15 minutos, o endereço IP recebe 429 até o fim 
 
 O papel é lido do banco a cada requisição. Ações restritas ao administrador respondem 403, e dados de outra pessoa respondem 404, para não revelar que existem.
 
+## Regras de reserva
+
+| Regra               | Valor                                            |
+| ------------------- | ------------------------------------------------ |
+| Dias                | Segunda a sexta                                  |
+| Horários            | 12:00 a 14:30 e 19:00 a 22:00, a cada 30 minutos |
+| Pessoas por reserva | 1 a 20                                           |
+| Duplicidade         | 1 reserva ativa por cliente em cada dia          |
+| Observações         | Opcionais, com até 500 caracteres                |
+
+As mesmas regras valem ao criar e ao editar. Dia e horário são calculados em `America/Sao_Paulo`, qualquer que seja o fuso do servidor. Cancelar ou mudar só as observações é possível mesmo depois da data.
+
 ## Formato dos erros
 
 Todo erro devolve `message`. Quando há dados inválidos, a resposta 400 traz também `campos`:
@@ -73,7 +85,7 @@ Todo erro devolve `message`. Quando há dados inválidos, a resposta 400 traz ta
 ```json
 {
   "message": "Há dados inválidos na requisição.",
-  "campos": [{ "campo": "numeroPessoas", "mensagem": "Informe um número inteiro maior que zero." }]
+  "campos": [{ "campo": "numeroPessoas", "mensagem": "Informe um número de pessoas de 1 a 20." }]
 }
 ```
 
