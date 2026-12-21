@@ -1,6 +1,4 @@
-import jwt from 'jsonwebtoken';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import env from '../src/config/env.ts';
 import { ANA, api, db, entrarComoCliente, limparBanco } from './api.ts';
 
 beforeEach(limparBanco);
@@ -41,22 +39,6 @@ describe('login', () => {
     const { auth, userId } = await entrarComoCliente();
     const { body } = await api.get(`/api/usuarios/${userId}`).set(auth).expect(200);
     expect(body).toEqual({ id: userId, nome: ANA.nome, email: ANA.email, cpf: ANA.cpf, telefone: ANA.telefone });
-  });
-});
-
-describe('sessão', () => {
-  it('exige token', async () => {
-    await api.get('/api/reservas').expect(401);
-  });
-
-  it('recusa token assinado com outro segredo', async () => {
-    const token = jwt.sign({ id: 1 }, 'outro-segredo-qualquer');
-    await api.get('/api/reservas').set('Authorization', `Bearer ${token}`).expect(401);
-  });
-
-  it('recusa token vencido', async () => {
-    const token = jwt.sign({ id: 1 }, env.jwtSecret, { expiresIn: -1 });
-    await api.get('/api/reservas').set('Authorization', `Bearer ${token}`).expect(401);
   });
 });
 

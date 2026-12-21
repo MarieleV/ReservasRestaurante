@@ -29,12 +29,12 @@ describe('logs', () => {
 
   it('não registra senha, CPF nem token no cadastro e no login', async () => {
     await api.post('/api/clientes').send(ANA).expect(201);
-    const { body } = await api.post('/api/auth/login').send({ email: ANA.email, senha: ANA.senha }).expect(200);
-    await api.get('/api/reservas').set('Authorization', `Bearer ${body.token}`).set('Cookie', 'sessao=abc').expect(200);
+    const login = await api.post('/api/auth/login').send({ email: ANA.email, senha: ANA.senha }).expect(200);
+    const token = login.get('Set-Cookie')![0].split(/[=;]/)[1];
+    await api.get('/api/reservas').set('Cookie', `sessao=${token}`).expect(200);
 
     expect(linhas).toHaveLength(3);
-    for (const segredo of [ANA.senha, ANA.cpf, body.token, 'sessao=abc'])
-      expect(linhas.join('')).not.toContain(segredo);
+    for (const segredo of [ANA.senha, ANA.cpf, token]) expect(linhas.join('')).not.toContain(segredo);
   });
 
   it('oculta campos sensíveis passados diretamente ao logger', () => {

@@ -1,12 +1,13 @@
 import type { RequestHandler } from 'express';
 import HttpError from '../errors/HttpError.ts';
 import * as authService from '../modules/auth/authService.ts';
+import { NOME_COOKIE } from '../modules/auth/sessaoCookie.ts';
 import type { Papel } from '../modules/auth/usuarioAutenticado.ts';
 
-/** Exige um token válido e preenche `req.usuario`. */
+/** Exige uma sessão válida e preenche `req.usuario`. */
 export const autenticar: RequestHandler = async (req, _res, next) => {
-  const [tipo, token] = (req.headers.authorization ?? '').split(' ');
-  if (tipo !== 'Bearer' || !token) throw new HttpError(401, 'Faça login para continuar.');
+  const token: unknown = req.cookies[NOME_COOKIE];
+  if (typeof token !== 'string' || !token) throw new HttpError(401, 'Faça login para continuar.');
 
   req.usuario = await authService.identificar(token);
   next();

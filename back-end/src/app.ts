@@ -1,5 +1,8 @@
+import cookieParser from 'cookie-parser';
 import express from 'express';
+import helmet from 'helmet';
 import type { Logger } from 'pino';
+import env from './config/env.ts';
 import HttpError from './errors/HttpError.ts';
 import errorMiddleware from './middlewares/errorMiddleware.ts';
 import { criarLogMiddleware } from './middlewares/logMiddleware.ts';
@@ -12,9 +15,11 @@ import usuarioRoutes from './modules/usuarios/usuarioRoutes.ts';
 export function criarApp(logger: Logger) {
   const app = express();
 
-  app.disable('x-powered-by');
+  app.set('trust proxy', env.trustProxy);
+  app.use(helmet());
   app.use(criarLogMiddleware(logger));
   app.use(express.json());
+  app.use(cookieParser());
 
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
