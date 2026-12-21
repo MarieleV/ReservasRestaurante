@@ -1,4 +1,5 @@
 import HttpError from '../../errors/HttpError.ts';
+import type { StatusReserva } from './reservaRepository.ts';
 
 /** Fuso do restaurante. Dia e horário são sempre calculados nele, qualquer que seja o fuso do servidor. */
 export const FUSO_RESTAURANTE = 'America/Sao_Paulo';
@@ -39,5 +40,22 @@ export function exigirHorarioDeAtendimento(dataHora: Date, agora = new Date()) {
   }
   if (!HORARIOS.includes(horario)) {
     throw recusar('Escolha um horário das 12:00 às 14:30 ou das 19:00 às 22:00, a cada 30 minutos.');
+  }
+}
+
+/**
+ * Para onde cada status pode ir. Uma reserva cancelada não muda mais:
+ * para voltar, o cliente faz uma reserva nova, e o histórico continua fiel.
+ */
+const TRANSICOES: Record<StatusReserva, readonly StatusReserva[]> = {
+  pendente: ['confirmada', 'cancelada'],
+  confirmada: ['cancelada'],
+  cancelada: [],
+};
+
+export function exigirTransicaoValida(de: StatusReserva, para: StatusReserva) {
+  if (de === 'cancelada') throw new HttpError(409, 'Esta reserva foi cancelada e não pode mais ser alterada.');
+  if (de !== para && !TRANSICOES[de].includes(para)) {
+    throw new HttpError(409, `Uma reserva ${de} não pode passar para ${para}.`);
   }
 }

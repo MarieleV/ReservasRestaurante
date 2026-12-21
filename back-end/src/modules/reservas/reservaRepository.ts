@@ -1,5 +1,6 @@
 import db from '../../config/db.ts';
 import type { Conexao } from '../../config/transacao.ts';
+import type { Papel } from '../auth/usuarioAutenticado.ts';
 
 export const STATUS_RESERVA = ['pendente', 'confirmada', 'cancelada'] as const;
 export type StatusReserva = (typeof STATUS_RESERVA)[number];
@@ -15,6 +16,14 @@ export interface Reserva {
 
 export type NovaReserva = Omit<Reserva, 'id' | 'status'>;
 export type ReservaResumo = Omit<Reserva, 'clienteId'> & { nomeCliente: string };
+
+export interface EventoReserva {
+  reservaId: number;
+  /** Vazio na criação. */
+  statusAnterior: StatusReserva | null;
+  statusNovo: StatusReserva;
+  autor: Papel;
+}
 
 /** Separa estes bloqueios de outros que o sistema venha a usar. */
 const BLOQUEIO_DE_HORARIO = 1;
@@ -89,12 +98,15 @@ const reservaRepository = {
     );
   },
 
-  async excluir(alcance: Alcance, id: number): Promise<boolean> {
-    const { rowCount } = await db.query('DELETE FROM reservas WHERE id = $1 AND ($2::int IS NULL OR cliente_id = $2)', [
-      id,
-      filtroDeCliente(alcance),
-    ]);
-    return (rowCount ?? 0) > 0;
+  /** Grava no histórico. Deve rodar na mesma transação da mudança, para um não existir sem o outro. */
+  async registrarEvento(
+    { reservaId, statusAnterior, statusNovo, autor }: EventoReserva,
+    conexao: Conexao,
+  ): Promise<void> {
+    await conexao.query(
+      'INSERT INTO reservas_eventos (reserva_id, status_anterior, status_novo, autor) VALUES ($1, $2, $3, $4)',
+      [reservaId, statusAnterior, statusNovo, autor],
+    );
   },
 };
 
