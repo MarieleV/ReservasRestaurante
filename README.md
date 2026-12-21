@@ -188,6 +188,6 @@ O planejamento detalhado está nos [marcos do projeto](https://github.com/Mariel
 
 Desenvolvido por **Mariele Vieira**: [GitHub](https://github.com/MarieleV) · [LinkedIn](https://www.linkedin.com/in/mariele-vieira) · [E-mail](mailto:silvamariele797@gmail.com)
 
-A primeira versão, de 2025, foi feita em grupo.
+A primeira versão, de 2025, foi feita em grupo com **Maria Giuliari** ([GitHub](https://github.com/maria-giuliari)), que participou da documentação e dos requisitos.
 
 Distribuído sob a licença [MIT](LICENSE).
