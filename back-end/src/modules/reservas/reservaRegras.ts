@@ -4,6 +4,7 @@ import HttpError from '../../errors/HttpError.ts';
 export const FUSO_RESTAURANTE = 'America/Sao_Paulo';
 
 export const MAXIMO_PESSOAS = 20;
+export const CAPACIDADE_POR_HORARIO = 15;
 
 export const HORARIOS = [
   ...['12:00', '12:30', '13:00', '13:30', '14:00', '14:30'],
