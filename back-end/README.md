@@ -55,14 +55,14 @@ Depois de 10 senhas erradas em 15 minutos, o endereço IP recebe 429 até o fim 
 
 ## Quem pode fazer o quê
 
-| Ação                                | Cliente                      | Administrador     |
-| ----------------------------------- | ---------------------------- | ----------------- |
-| Listar usuários e clientes          | Não                          | Sim               |
-| Ver ou excluir uma conta            | Somente a própria            | Qualquer uma      |
-| Alterar uma conta                   | Somente a própria            | Somente a própria |
-| Criar reserva                       | Sim                          | Não               |
-| Listar, alterar ou excluir reservas | Somente as próprias          | Todas             |
-| Mudar o status da reserva           | Somente cancelar as próprias | Qualquer status   |
+| Ação                                 | Cliente                      | Administrador     |
+| ------------------------------------ | ---------------------------- | ----------------- |
+| Listar usuários e clientes           | Não                          | Sim               |
+| Ver ou excluir uma conta             | Somente a própria            | Qualquer uma      |
+| Alterar uma conta                    | Somente a própria            | Somente a própria |
+| Criar reserva                        | Sim                          | Não               |
+| Listar, alterar ou cancelar reservas | Somente as próprias          | Todas             |
+| Mudar o status da reserva            | Somente cancelar as próprias | Qualquer status   |
 
 O papel é lido do banco a cada requisição. Ações restritas ao administrador respondem 403, e dados de outra pessoa respondem 404, para não revelar que existem.
 
@@ -80,6 +80,23 @@ O papel é lido do banco a cada requisição. Ações restritas ao administrador
 As mesmas regras valem ao criar e ao editar. Dia e horário são calculados em `America/Sao_Paulo`, qualquer que seja o fuso do servidor. Cancelar ou mudar só as observações é possível mesmo depois da data.
 
 A capacidade e a duplicidade são garantidas mesmo com pedidos simultâneos. O [registro da decisão](../docs/adr/0001-capacidade-sob-concorrencia.md) explica como e compara as alternativas.
+
+## Status e histórico
+
+```text
+pendente ──► confirmada
+    │                 │
+    └──► cancelada ◄──┘
+```
+
+- Uma reserva cancelada não muda mais. Para voltar, o cliente faz uma reserva nova.
+- Uma confirmada não volta a pendente.
+- Transição inválida responde 409.
+- `DELETE /api/reservas/:id` cancela a reserva. Ela continua gravada, com o histórico.
+
+Cada criação e cada mudança de status gravam uma linha em `reservas_eventos`, na mesma transação: status anterior, status novo, quem mudou (`cliente` ou `admin`) e quando. O banco recusa alterar ou apagar um evento. Os eventos só saem junto com a conta do cliente.
+
+`usuarios`, `clientes` e `reservas` têm `atualizado_em`, que o banco atualiza a cada alteração. A ingestão de dados usa essa coluna para buscar só o que mudou.
 
 ## Formato dos erros
 

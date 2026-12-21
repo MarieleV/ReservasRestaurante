@@ -67,6 +67,14 @@ async function inserirReservas(client: PoolClient) {
       [r.email, r.pessoas, r.status, r.hora],
     );
   }
+
+  // O mesmo histórico que a API grava: o cliente cria e o restaurante confirma.
+  await client.query(
+    `INSERT INTO reservas_eventos (reserva_id, status_anterior, status_novo, autor)
+     SELECT id, NULL, 'pendente', 'cliente' FROM reservas
+     UNION ALL
+     SELECT id, 'pendente', status, 'admin' FROM reservas WHERE status <> 'pendente'`,
+  );
 }
 
 async function seed() {

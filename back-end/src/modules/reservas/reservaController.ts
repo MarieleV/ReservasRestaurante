@@ -18,8 +18,8 @@ export const atualizar: RequestHandler = async (req, res) => {
   res.status(204).end();
 };
 
-export const excluir: RequestHandler = async (req, res) => {
+export const cancelar: RequestHandler = async (req, res) => {
   const { id } = validar(parametroId, req.params);
-  await reservaService.excluir(req.usuario, id);
+  await reservaService.cancelar(req.usuario, id);
   res.status(204).end();
 };

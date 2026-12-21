@@ -7,7 +7,8 @@ import * as reservaService from '../src/modules/reservas/reservaService.ts';
 // As regras são testadas sem HTTP e sem banco.
 vi.mock('../src/modules/reservas/reservaRepository.ts', { spy: true });
 vi.mock('../src/config/transacao.ts', () => ({
-  emTransacao: (operacao: (conexao: unknown) => unknown) => operacao({}),
+  // Cada transação recebe uma conexão diferente, para os testes saberem qual foi usada.
+  emTransacao: (operacao: (conexao: unknown) => unknown) => operacao({ transacao: Symbol() }),
 }));
 
 const CLIENTE: UsuarioAutenticado = { id: 3, papel: 'cliente', clienteId: 7 };
@@ -23,12 +24,22 @@ beforeEach(() => {
   vi.mocked(reservaRepository.buscarParaAlterar).mockResolvedValue(GRAVADA);
   vi.mocked(reservaRepository.salvar).mockResolvedValue();
   vi.mocked(reservaRepository.criar).mockResolvedValue(1);
+  vi.mocked(reservaRepository.registrarEvento).mockResolvedValue();
 });
 
 describe('criar reserva', () => {
   it('grava a reserva no nome do cliente do usuário logado', async () => {
     await expect(reservaService.criar(CLIENTE, RESERVA)).resolves.toBe(1);
     expect(reservaRepository.criar).toHaveBeenCalledWith({ clienteId: 7, ...RESERVA }, expect.anything());
+  });
+
+  it('registra a criação no histórico, na mesma transação', async () => {
+    await reservaService.criar(CLIENTE, RESERVA);
+    const [, conexaoDaReserva] = vi.mocked(reservaRepository.criar).mock.calls[0];
+    expect(reservaRepository.registrarEvento).toHaveBeenCalledExactlyOnceWith(
+      { reservaId: 1, statusAnterior: null, statusNovo: 'pendente', autor: 'cliente' },
+      conexaoDaReserva,
+    );
   });
 
   it('recusa quem não é cliente', async () => {
@@ -69,16 +80,40 @@ describe('alterar reserva', () => {
     await expect(alterar({ numeroPessoas: 3 })).rejects.toMatchObject({ status: 400 });
   });
 
-  it('confere as regras ao reativar uma reserva cancelada', async () => {
+  it('registra a mudança de status com quem a fez', async () => {
+    await alterar({ status: 'confirmada' });
+    expect(reservaRepository.registrarEvento).toHaveBeenCalledExactlyOnceWith(
+      { reservaId: 9, statusAnterior: 'pendente', statusNovo: 'confirmada', autor: 'admin' },
+      expect.anything(),
+    );
+  });
+
+  it('não registra evento quando o status não muda', async () => {
+    await alterar({ numeroPessoas: 3, status: 'pendente' });
+    expect(reservaRepository.salvar).toHaveBeenCalled();
+    expect(reservaRepository.registrarEvento).not.toHaveBeenCalled();
+  });
+
+  it('recusa transição inválida sem gravar nada', async () => {
     vi.mocked(reservaRepository.buscarParaAlterar).mockResolvedValue({ ...GRAVADA, status: 'cancelada' });
-    vi.mocked(reservaRepository.contarAtivasNoHorario).mockResolvedValue(CAPACIDADE_POR_HORARIO);
     await expect(alterar({ status: 'pendente' })).rejects.toMatchObject({ status: 409 });
+    await expect(alterar({ observacoes: 'Volto amanhã' })).rejects.toMatchObject({ status: 409 });
+    expect(reservaRepository.salvar).not.toHaveBeenCalled();
+    expect(reservaRepository.registrarEvento).not.toHaveBeenCalled();
   });
 });
 
-it('responde 404 ao alterar ou excluir uma reserva inexistente', async () => {
+it('cancelar muda o status em vez de apagar a reserva', async () => {
+  await reservaService.cancelar(CLIENTE, 9);
+  expect(reservaRepository.salvar).toHaveBeenCalledWith({ ...GRAVADA, status: 'cancelada' }, expect.anything());
+  expect(reservaRepository.registrarEvento).toHaveBeenCalledExactlyOnceWith(
+    { reservaId: 9, statusAnterior: 'pendente', statusNovo: 'cancelada', autor: 'cliente' },
+    expect.anything(),
+  );
+});
+
+it('responde 404 ao alterar ou cancelar uma reserva inexistente', async () => {
   vi.mocked(reservaRepository.buscarParaAlterar).mockResolvedValue(undefined);
-  vi.mocked(reservaRepository.excluir).mockResolvedValue(false);
   await expect(reservaService.atualizar(ADMIN, 9, { status: 'cancelada' })).rejects.toMatchObject({ status: 404 });
-  await expect(reservaService.excluir(ADMIN, 9)).rejects.toMatchObject({ status: 404 });
+  await expect(reservaService.cancelar(ADMIN, 9)).rejects.toMatchObject({ status: 404 });
 });
