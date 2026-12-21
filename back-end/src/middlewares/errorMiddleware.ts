@@ -42,7 +42,7 @@ function traduzir(erro: unknown): HttpError | null {
 const errorMiddleware: ErrorRequestHandler = (err: unknown, req, res, _next) => {
   const esperado = traduzir(err);
   if (esperado) {
-    res.status(esperado.status).json({ message: esperado.message });
+    res.status(esperado.status).json({ message: esperado.message, campos: esperado.campos });
     return;
   }
 
