@@ -1,7 +1,7 @@
 import { type Conexao, emTransacao } from '../../config/transacao.ts';
 import HttpError from '../../errors/HttpError.ts';
 import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
-import { exigirHorarioDeAtendimento } from './reservaRegras.ts';
+import { CAPACIDADE_POR_HORARIO, exigirHorarioDeAtendimento } from './reservaRegras.ts';
 import reservaRepository, { type Alcance, type Reserva } from './reservaRepository.ts';
 import type { DadosAlteracaoReserva, DadosNovaReserva } from './reservaSchemas.ts';
 
@@ -10,17 +10,17 @@ const naoEncontrada = () => new HttpError(404, 'Reserva não encontrada.');
 const alcanceDe = (quem: UsuarioAutenticado): Alcance =>
   quem.papel === 'admin' ? 'todas' : { clienteId: quem.clienteId };
 
-/** Regras comuns à criação e à edição. Na edição, `id` evita comparar a reserva com ela mesma. */
-async function exigirReservaPermitida(
-  reserva: Pick<Reserva, 'clienteId' | 'dataHora'> & { id?: number },
-  conexao: Conexao,
-) {
+/**
+ * Regras comuns à criação e à edição. Na edição, `id` evita contar a própria reserva.
+ * A regra de uma reserva por dia fica no índice `reservas_uma_ativa_por_dia`, no banco.
+ */
+async function exigirReservaPermitida(reserva: Pick<Reserva, 'dataHora'> & { id?: number }, conexao: Conexao) {
   exigirHorarioDeAtendimento(reserva.dataHora);
-  if (await reservaRepository.existeAtivaNoDia(reserva, conexao)) {
-    throw new HttpError(
-      409,
-      'Já existe uma reserva ativa neste dia. Altere a reserva existente ou escolha outra data.',
-    );
+
+  // A ordem importa: a contagem só é confiável depois de obter o bloqueio. Ver docs/adr/0001.
+  await reservaRepository.bloquearHorario(reserva.dataHora, conexao);
+  if ((await reservaRepository.contarAtivasNoHorario(reserva, conexao)) >= CAPACIDADE_POR_HORARIO) {
+    throw new HttpError(409, 'Este horário está lotado. Escolha outro horário.');
   }
 }
 

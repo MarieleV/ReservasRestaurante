@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UsuarioAutenticado } from '../src/modules/auth/usuarioAutenticado.ts';
+import { CAPACIDADE_POR_HORARIO } from '../src/modules/reservas/reservaRegras.ts';
 import reservaRepository, { type Reserva } from '../src/modules/reservas/reservaRepository.ts';
 import * as reservaService from '../src/modules/reservas/reservaService.ts';
 
@@ -17,7 +18,8 @@ const PASSADA = { ...GRAVADA, dataHora: new Date('2020-03-04T13:00:00-03:00') };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(reservaRepository.existeAtivaNoDia).mockResolvedValue(false);
+  vi.mocked(reservaRepository.bloquearHorario).mockResolvedValue();
+  vi.mocked(reservaRepository.contarAtivasNoHorario).mockResolvedValue(CAPACIDADE_POR_HORARIO - 1);
   vi.mocked(reservaRepository.buscarParaAlterar).mockResolvedValue(GRAVADA);
   vi.mocked(reservaRepository.salvar).mockResolvedValue();
   vi.mocked(reservaRepository.criar).mockResolvedValue(1);
@@ -34,8 +36,16 @@ describe('criar reserva', () => {
     expect(reservaRepository.criar).not.toHaveBeenCalled();
   });
 
-  it('recusa uma segunda reserva no mesmo dia', async () => {
-    vi.mocked(reservaRepository.existeAtivaNoDia).mockResolvedValue(true);
+  it('bloqueia o horário antes de contar as vagas', async () => {
+    await reservaService.criar(CLIENTE, RESERVA);
+    const ordem = (metodo: 'bloquearHorario' | 'contarAtivasNoHorario' | 'criar') =>
+      vi.mocked(reservaRepository[metodo]).mock.invocationCallOrder[0];
+    expect(ordem('bloquearHorario')).toBeLessThan(ordem('contarAtivasNoHorario'));
+    expect(ordem('contarAtivasNoHorario')).toBeLessThan(ordem('criar'));
+  });
+
+  it('recusa horário lotado', async () => {
+    vi.mocked(reservaRepository.contarAtivasNoHorario).mockResolvedValue(CAPACIDADE_POR_HORARIO);
     await expect(reservaService.criar(CLIENTE, RESERVA)).rejects.toMatchObject({ status: 409 });
     expect(reservaRepository.criar).not.toHaveBeenCalled();
   });
@@ -47,7 +57,7 @@ describe('alterar reserva', () => {
   it('aplica as mesmas regras da criação', async () => {
     await expect(alterar({ dataHora: PASSADA.dataHora })).rejects.toMatchObject({ status: 400 });
     await expect(alterar({ dataHora: new Date('2099-03-04T16:00:00-03:00') })).rejects.toMatchObject({ status: 400 });
-    vi.mocked(reservaRepository.existeAtivaNoDia).mockResolvedValue(true);
+    vi.mocked(reservaRepository.contarAtivasNoHorario).mockResolvedValue(CAPACIDADE_POR_HORARIO);
     await expect(alterar({ numeroPessoas: 3 })).rejects.toMatchObject({ status: 409 });
     expect(reservaRepository.salvar).not.toHaveBeenCalled();
   });
@@ -61,7 +71,7 @@ describe('alterar reserva', () => {
 
   it('confere as regras ao reativar uma reserva cancelada', async () => {
     vi.mocked(reservaRepository.buscarParaAlterar).mockResolvedValue({ ...GRAVADA, status: 'cancelada' });
-    vi.mocked(reservaRepository.existeAtivaNoDia).mockResolvedValue(true);
+    vi.mocked(reservaRepository.contarAtivasNoHorario).mockResolvedValue(CAPACIDADE_POR_HORARIO);
     await expect(alterar({ status: 'pendente' })).rejects.toMatchObject({ status: 409 });
   });
 });

@@ -1,6 +1,5 @@
 import db from '../../config/db.ts';
 import type { Conexao } from '../../config/transacao.ts';
-import { FUSO_RESTAURANTE } from './reservaRegras.ts';
 
 export const STATUS_RESERVA = ['pendente', 'confirmada', 'cancelada'] as const;
 export type StatusReserva = (typeof STATUS_RESERVA)[number];
@@ -16,6 +15,10 @@ export interface Reserva {
 
 export type NovaReserva = Omit<Reserva, 'id' | 'status'>;
 export type ReservaResumo = Omit<Reserva, 'clienteId'> & { nomeCliente: string };
+
+/** Separa estes bloqueios de outros que o sistema venha a usar. */
+const BLOQUEIO_DE_HORARIO = 1;
+const MS_POR_MINUTO = 60_000;
 
 /**
  * Quais reservas a consulta alcança: as de um cliente ou as de todos.
@@ -61,21 +64,22 @@ const reservaRepository = {
     return rows[0];
   },
 
-  /** O dia é o do calendário do restaurante, não o do servidor. */
-  async existeAtivaNoDia(
-    { clienteId, dataHora, id }: Pick<Reserva, 'clienteId' | 'dataHora'> & { id?: number },
+  /** Faz as transações do mesmo horário esperarem a vez. O PostgreSQL libera o bloqueio no fim da transação. */
+  async bloquearHorario(dataHora: Date, conexao: Conexao): Promise<void> {
+    const minuto = Math.floor(dataHora.getTime() / MS_POR_MINUTO);
+    await conexao.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [BLOQUEIO_DE_HORARIO, minuto]);
+  },
+
+  async contarAtivasNoHorario(
+    { dataHora, id }: Pick<Reserva, 'dataHora'> & { id?: number },
     conexao: Conexao,
-  ): Promise<boolean> {
-    const { rows } = await conexao.query(
-      `SELECT 1 FROM reservas
-       WHERE cliente_id = $1
-         AND (data_hora AT TIME ZONE $3)::date = ($2::timestamptz AT TIME ZONE $3)::date
-         AND status <> 'cancelada'
-         AND id IS DISTINCT FROM $4::int
-       LIMIT 1`,
-      [clienteId, dataHora, FUSO_RESTAURANTE, id],
+  ): Promise<number> {
+    const { rows } = await conexao.query<{ total: number }>(
+      `SELECT count(*)::int AS total FROM reservas
+       WHERE data_hora = $1 AND status <> 'cancelada' AND id IS DISTINCT FROM $2::int`,
+      [dataHora, id],
     );
-    return rows.length > 0;
+    return rows[0].total;
   },
 
   async salvar({ id, numeroPessoas, dataHora, status, observacoes }: Reserva, conexao: Conexao): Promise<void> {
