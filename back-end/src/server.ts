@@ -1,22 +1,23 @@
-import env from './config/env.ts';
+import { criarApp } from './app.ts';
 import db from './config/db.ts';
-import app from './app.ts';
-import { mensagemDoErro } from './errors/mensagemDoErro.ts';
+import env from './config/env.ts';
+import logger from './config/logger.ts';
+import { verificarBanco } from './modules/health/healthRepository.ts';
 
 async function iniciar() {
   try {
-    await db.query('SELECT 1');
+    await verificarBanco();
   } catch (err) {
-    console.error('Não foi possível conectar ao banco de dados:', mensagemDoErro(err));
+    logger.fatal({ err }, 'Não foi possível conectar ao banco de dados');
     process.exit(1);
   }
 
-  const server = app.listen(env.port, (err) => {
+  const server = criarApp(logger).listen(env.port, (err) => {
     if (err) {
-      console.error('Não foi possível iniciar o servidor:', err.message);
+      logger.fatal({ err }, 'Não foi possível iniciar o servidor');
       process.exit(1);
     }
-    console.log(`API disponível em http://localhost:${env.port}/api`);
+    logger.info(`API disponível em http://localhost:${env.port}/api`);
   });
 
   // Termina as requisições em andamento antes de encerrar.

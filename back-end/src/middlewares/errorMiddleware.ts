@@ -39,15 +39,15 @@ function traduzir(erro: unknown): HttpError | null {
 
 // O Express identifica o tratador de erros pelos quatro parâmetros.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-const errorMiddleware: ErrorRequestHandler = (err: unknown, req, res, _next) => {
+const errorMiddleware: ErrorRequestHandler = (err: unknown, _req, res, _next) => {
   const esperado = traduzir(err);
   if (esperado) {
     res.status(esperado.status).json({ message: esperado.message, campos: esperado.campos });
     return;
   }
 
-  // O detalhe fica só no log: pode revelar a estrutura do banco.
-  console.error(`Erro em ${req.method} ${req.path}:`, err);
+  // O logMiddleware registra este erro. O detalhe fica só no log: pode revelar a estrutura do banco.
+  res.err = err instanceof Error ? err : new Error(String(err));
   res.status(500).json({ message: 'Erro interno. Tente novamente mais tarde.' });
 };
 
