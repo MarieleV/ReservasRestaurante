@@ -11,8 +11,6 @@ export default defineConfig({
       DATABASE_SSL: 'false',
       JWT_SECRET: 'segredo-usado-somente-nos-testes-automatizados',
       LOG_LEVEL: 'silent',
-      // A regra de horário ainda usa o fuso do processo, e o do CI é UTC.
-      TZ: 'America/Sao_Paulo',
     },
   },
 });

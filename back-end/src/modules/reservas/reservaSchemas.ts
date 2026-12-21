@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { MAXIMO_PESSOAS } from './reservaRegras.ts';
 import { STATUS_RESERVA } from './reservaRepository.ts';
 
-const MENSAGEM_PESSOAS = 'Informe um número inteiro maior que zero.';
+const MENSAGEM_PESSOAS = `Informe um número de pessoas de 1 a ${MAXIMO_PESSOAS}.`;
+const TAMANHO_OBSERVACOES = 500;
 
-const numeroPessoas = z.int(MENSAGEM_PESSOAS).min(1, MENSAGEM_PESSOAS);
+const numeroPessoas = z.int(MENSAGEM_PESSOAS).min(1, MENSAGEM_PESSOAS).max(MAXIMO_PESSOAS, MENSAGEM_PESSOAS);
 
 // O fuso é obrigatório: sem ele, o horário dependeria da configuração do servidor.
 const dataHora = z.iso
@@ -14,12 +16,21 @@ const dataHora = z.iso
     return data;
   });
 
-export const novaReservaSchema = z.object({ numeroPessoas, dataHora });
+/** Texto vazio e `null` significam sem observações. */
+const observacoes = z
+  .string('Escreva as observações em texto.')
+  .trim()
+  .max(TAMANHO_OBSERVACOES, `Use até ${TAMANHO_OBSERVACOES} caracteres.`)
+  .transform((texto) => texto || null)
+  .nullable();
+
+export const novaReservaSchema = z.object({ numeroPessoas, dataHora, observacoes: observacoes.default(null) });
 
 export const alteracaoReservaSchema = z
   .object({
     numeroPessoas,
     dataHora,
+    observacoes,
     status: z.enum(STATUS_RESERVA, `Use um destes valores: ${STATUS_RESERVA.join(', ')}.`),
   })
   .partial()

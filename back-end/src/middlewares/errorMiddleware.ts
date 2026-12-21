@@ -1,9 +1,11 @@
 import type { ErrorRequestHandler } from 'express';
 import HttpError from '../errors/HttpError.ts';
 
-const CAMPOS_UNICOS: Record<string, string> = {
+const REGISTROS_UNICOS: Record<string, string> = {
   usuarios_email_unico: 'Este e-mail já está em uso.',
   usuarios_cpf_unico: 'Este CPF já está em uso.',
+  reservas_uma_ativa_por_dia:
+    'Já existe uma reserva ativa neste dia. Altere a reserva existente ou escolha outra data.',
 };
 
 // Códigos do PostgreSQL causados por dados enviados de forma incorreta.
@@ -32,7 +34,7 @@ function traduzir(erro: unknown): HttpError | null {
   if (err.type === 'entity.parse.failed') return new HttpError(400, 'O corpo da requisição não é um JSON válido.');
   if (err.type === 'entity.too.large') return new HttpError(413, 'O corpo da requisição é grande demais.');
   if (err.code === '23505')
-    return new HttpError(409, CAMPOS_UNICOS[err.constraint ?? ''] ?? 'Este registro já existe.');
+    return new HttpError(409, REGISTROS_UNICOS[err.constraint ?? ''] ?? 'Este registro já existe.');
   if (err.code && CODIGOS_DADO_INVALIDO.has(err.code)) return new HttpError(400, 'Há dados inválidos na requisição.');
   return null;
 }

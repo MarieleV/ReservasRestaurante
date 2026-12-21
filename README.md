@@ -136,6 +136,7 @@ flowchart LR
 │   │   ├── app.ts          # Rotas
 │   │   └── server.ts       # Inicialização
 │   └── test/               # Testes da API com banco real
+├── docs/adr/               # Decisões técnicas
 ├── front-end/
 │   └── src/
 │       ├── modules/        # admin, auth, client e reservation
@@ -145,6 +146,12 @@ flowchart LR
 │       └── test/           # Configuração dos testes
 └── docker-compose.yml      # PostgreSQL para desenvolvimento
 ```
+
+### Destaque: a disputa pela última mesa
+
+O restaurante aceita 15 reservas por horário. Se cada pedido apenas contar as reservas e gravar a sua, pedidos simultâneos ultrapassam o limite: em um experimento com 30 clientes ao mesmo tempo, até 23 foram aceitos.
+
+A API usa um bloqueio por horário no PostgreSQL e aceita exatamente 15. O [registro da decisão](docs/adr/0001-capacidade-sob-concorrencia.md) compara as alternativas, e um [teste automatizado](back-end/test/concorrencia.test.ts) repete a disputa a cada mudança no código.
 
 <details>
   <summary><b>Requisitos do projeto</b></summary>
@@ -179,7 +186,7 @@ Estes são os requisitos definidos para o sistema completo. Nem todos foram conc
 
 ## Próximos passos
 
-1. **Back-end:** regras de reserva centralizadas e capacidade garantida sob concorrência
+1. **Back-end:** histórico de status, consulta de disponibilidade e documentação OpenAPI
 2. **Engenharia de dados:** ingestão incremental, modelo dimensional com dbt, testes de qualidade e painel de indicadores
 3. **Integração:** interface ligada à API e testes de ponta a ponta
 4. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático
