@@ -1,8 +1,9 @@
 import request from 'supertest';
-import app from '../src/app.ts';
+import { criarApp } from '../src/app.ts';
 import db from '../src/config/db.ts';
+import logger from '../src/config/logger.ts';
 
-export const api = request(app);
+export const api = request(criarApp(logger));
 export { db };
 
 export const limparBanco = () => db.query('TRUNCATE usuarios RESTART IDENTITY CASCADE');
