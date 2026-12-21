@@ -35,6 +35,12 @@ Cada módulo em `src/modules` segue as mesmas camadas:
 | `*Service`    | Aplica as regras de negócio, sem conhecer rotas nem SQL |
 | `*Repository` | Executa o SQL. É a única camada que acessa o banco      |
 
+## Cadastro
+
+`POST /api/clientes` é o único cadastro, e não exige login. A conta e o perfil de cliente são gravados na mesma transação. CPF e telefone podem vir com pontuação, mas são guardados só com números. O e-mail é guardado em minúsculas.
+
+Administradores não são criados pela API: o cadastro deles é feito direto no banco.
+
 ## Sessão
 
 | Rota                    | O que faz                                            |

@@ -1,16 +1,10 @@
-import bcrypt from 'bcrypt';
+import { gerarHash } from '../../config/senha.ts';
 import HttpError from '../../errors/HttpError.ts';
 import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
 import usuarioRepository from './usuarioRepository.ts';
-import type { DadosAlteracaoUsuario, DadosNovoUsuario } from './usuarioSchemas.ts';
-
-export const CUSTO_HASH = 10;
+import type { DadosAlteracaoUsuario } from './usuarioSchemas.ts';
 
 const naoEncontrado = () => new HttpError(404, 'Usuário não encontrado.');
-
-export async function criar({ senha, ...dados }: DadosNovoUsuario) {
-  return usuarioRepository.criar({ ...dados, senhaHash: await bcrypt.hash(senha, CUSTO_HASH) });
-}
 
 export const listar = () => usuarioRepository.listarTodos();
 
@@ -29,7 +23,7 @@ export async function buscarPorId(quem: UsuarioAutenticado, id: number) {
 /** Nem o admin altera a conta de outra pessoa: trocar a senha ou o e-mail daria acesso a ela. */
 export async function atualizar(quem: UsuarioAutenticado, id: number, { senha, ...dados }: DadosAlteracaoUsuario) {
   if (quem.id !== id) throw naoEncontrado();
-  const senhaHash = senha && (await bcrypt.hash(senha, CUSTO_HASH));
+  const senhaHash = senha && (await gerarHash(senha));
   if (!(await usuarioRepository.atualizar(id, { ...dados, senhaHash }))) throw naoEncontrado();
 }
 

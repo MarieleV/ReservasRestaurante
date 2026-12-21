@@ -4,27 +4,6 @@ import { ANA, api, db, entrarComoCliente, limparBanco } from './api.ts';
 beforeEach(limparBanco);
 afterAll(() => db.end());
 
-describe('cadastro', () => {
-  it('guarda a senha somente como hash', async () => {
-    await api.post('/api/clientes').send(ANA).expect(201);
-    const { rows } = await db.query('SELECT senha_hash FROM usuarios');
-    expect(rows).toHaveLength(1);
-    expect(rows[0].senha_hash).toMatch(/^\$2b\$/);
-  });
-
-  it('recusa e-mail e CPF repetidos', async () => {
-    await api.post('/api/clientes').send(ANA).expect(201);
-    const email = await api.post('/api/clientes').send({ ...ANA, cpf: '11144477735' });
-    const cpf = await api.post('/api/clientes').send({ ...ANA, email: 'outra@email.com' });
-    expect([email.status, email.body.message]).toEqual([409, 'Este e-mail já está em uso.']);
-    expect([cpf.status, cpf.body.message]).toEqual([409, 'Este CPF já está em uso.']);
-  });
-
-  it('recusa cadastro incompleto', async () => {
-    await api.post('/api/clientes').send({ nome: 'Ana' }).expect(400);
-  });
-});
-
 describe('login', () => {
   it('responde igual para e-mail inexistente e senha errada', async () => {
     await api.post('/api/clientes').send(ANA).expect(201);

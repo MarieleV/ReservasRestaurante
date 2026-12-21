@@ -1,12 +1,18 @@
+import { gerarHash } from '../../config/senha.ts';
+import { emTransacao } from '../../config/transacao.ts';
 import HttpError from '../../errors/HttpError.ts';
 import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
-import * as usuarioService from '../usuarios/usuarioService.ts';
+import usuarioRepository from '../usuarios/usuarioRepository.ts';
 import clienteRepository from './clienteRepository.ts';
 import type { DadosNovoCliente } from './clienteSchemas.ts';
 
-export async function criar(dados: DadosNovoCliente) {
-  const usuarioId = await usuarioService.criar(dados);
-  return clienteRepository.criar(usuarioId);
+export async function criar({ senha, ...dados }: DadosNovoCliente) {
+  // Fora da transação: o cálculo é lento e seguraria uma conexão do banco.
+  const senhaHash = await gerarHash(senha);
+  return emTransacao(async (conexao) => {
+    const usuarioId = await usuarioRepository.criar({ ...dados, senhaHash }, conexao);
+    return clienteRepository.criar(usuarioId, conexao);
+  });
 }
 
 export const listar = () => clienteRepository.listarTodos();
