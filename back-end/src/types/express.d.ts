@@ -1,10 +1,10 @@
+import type { UsuarioAutenticado } from '../modules/auth/usuarioAutenticado.ts';
+
 declare global {
   namespace Express {
     interface Request {
-      /** Preenchido pelo authMiddleware. Existe somente nas rotas protegidas. */
-      userId: number;
+      /** Preenchido por `autenticar`. Existe somente nas rotas protegidas. */
+      usuario: UsuarioAutenticado;
     }
   }
 }
-
-export {};

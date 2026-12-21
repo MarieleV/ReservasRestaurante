@@ -1,20 +1,21 @@
 import type { RequestHandler } from 'express';
-import jwt from 'jsonwebtoken';
-import env from '../config/env.ts';
 import HttpError from '../errors/HttpError.ts';
+import * as authService from '../modules/auth/authService.ts';
+import type { Papel } from '../modules/auth/usuarioAutenticado.ts';
 
-const authMiddleware: RequestHandler = (req, _res, next) => {
+/** Exige um token válido e preenche `req.usuario`. */
+export const autenticar: RequestHandler = async (req, _res, next) => {
   const [tipo, token] = (req.headers.authorization ?? '').split(' ');
   if (tipo !== 'Bearer' || !token) throw new HttpError(401, 'Faça login para continuar.');
 
-  try {
-    const conteudo = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
-    if (typeof conteudo === 'string' || typeof conteudo.id !== 'number') throw new Error('Token sem usuário.');
-    req.userId = conteudo.id;
-  } catch {
-    throw new HttpError(401, 'Sessão inválida ou expirada. Faça login novamente.');
-  }
+  req.usuario = await authService.identificar(token);
   next();
 };
 
-export default authMiddleware;
+/** Libera a rota somente para um papel. Use depois de `autenticar`. */
+export const exigirPapel =
+  (papel: Papel): RequestHandler =>
+  (req, _res, next) => {
+    if (req.usuario.papel !== papel) throw new HttpError(403, 'Você não tem permissão para esta ação.');
+    next();
+  };

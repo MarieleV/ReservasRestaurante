@@ -14,17 +14,17 @@ export const listar: RequestHandler = async (_req, res) => {
 
 export const buscarPorId: RequestHandler = async (req, res) => {
   const { id } = validar(parametroId, req.params);
-  res.json(await usuarioService.buscarPorId(id));
+  res.json(await usuarioService.buscarPorId(req.usuario, id));
 };
 
 export const atualizar: RequestHandler = async (req, res) => {
   const { id } = validar(parametroId, req.params);
-  await usuarioService.atualizar(id, validar(alteracaoUsuarioSchema, req.body));
+  await usuarioService.atualizar(req.usuario, id, validar(alteracaoUsuarioSchema, req.body));
   res.status(204).end();
 };
 
 export const excluir: RequestHandler = async (req, res) => {
   const { id } = validar(parametroId, req.params);
-  await usuarioService.excluir(id);
+  await usuarioService.excluir(req.usuario, id);
   res.status(204).end();
 };
