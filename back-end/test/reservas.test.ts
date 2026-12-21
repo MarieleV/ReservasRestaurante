@@ -2,10 +2,11 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { api, db, entrarComoCliente, limparBanco } from './api.ts';
 
 let auth: { Authorization: string };
+let clienteId: number;
 
 beforeEach(async () => {
   await limparBanco();
-  ({ auth } = await entrarComoCliente());
+  ({ auth, clienteId } = await entrarComoCliente());
 });
 afterAll(() => db.end());
 
@@ -77,8 +78,7 @@ describe('atualizar e excluir', () => {
 
 it('excluir o cliente remove também o usuário e as reservas', async () => {
   await reservar().expect(201);
-  const { body } = await api.get('/api/clientes').set(auth).expect(200);
-  await api.delete(`/api/clientes/${body[0].id}`).set(auth).expect(204);
+  await api.delete(`/api/clientes/${clienteId}`).set(auth).expect(204);
 
   const { rows } = await db.query(
     'SELECT (SELECT count(*)::int FROM usuarios) AS usuarios, (SELECT count(*)::int FROM reservas) AS reservas',
