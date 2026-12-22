@@ -1,12 +1,13 @@
 import { gerarHash } from '../../config/senha.ts';
 import HttpError from '../../errors/HttpError.ts';
+import type { Paginacao } from '../../validation/paginacao.ts';
 import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
 import usuarioRepository from './usuarioRepository.ts';
 import type { DadosAlteracaoUsuario } from './usuarioSchemas.ts';
 
 const naoEncontrado = () => new HttpError(404, 'Usuário não encontrado.');
 
-export const listar = () => usuarioRepository.listarTodos();
+export const listar = (paginacao: Paginacao) => usuarioRepository.listar(paginacao);
 
 /** Contas de outras pessoas respondem 404, para não revelar que existem. */
 function exigirAcesso(usuario: UsuarioAutenticado, id: number) {

@@ -1,6 +1,7 @@
 import { gerarHash } from '../../config/senha.ts';
 import { emTransacao } from '../../config/transacao.ts';
 import HttpError from '../../errors/HttpError.ts';
+import type { Paginacao } from '../../validation/paginacao.ts';
 import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
 import usuarioRepository from '../usuarios/usuarioRepository.ts';
 import clienteRepository from './clienteRepository.ts';
@@ -15,7 +16,7 @@ export async function criar({ senha, ...dados }: DadosNovoCliente) {
   });
 }
 
-export const listar = () => clienteRepository.listarTodos();
+export const listar = (paginacao: Paginacao) => clienteRepository.listar(paginacao);
 
 export async function excluir(quem: UsuarioAutenticado, id: number) {
   const podeExcluir = quem.papel === 'admin' || quem.clienteId === id;

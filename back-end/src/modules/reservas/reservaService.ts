@@ -1,9 +1,15 @@
 import { type Conexao, emTransacao } from '../../config/transacao.ts';
 import HttpError from '../../errors/HttpError.ts';
 import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
-import { CAPACIDADE_POR_HORARIO, exigirHorarioDeAtendimento } from './reservaRegras.ts';
+import {
+  CAPACIDADE_POR_HORARIO,
+  exigirHorarioDeAtendimento,
+  exigirTransicaoValida,
+  HORARIOS,
+  motivoDaRecusa,
+} from './reservaRegras.ts';
 import reservaRepository, { type Alcance, type Reserva } from './reservaRepository.ts';
-import type { DadosAlteracaoReserva, DadosNovaReserva } from './reservaSchemas.ts';
+import type { DadosAlteracaoReserva, DadosNovaReserva, FiltroReservas } from './reservaSchemas.ts';
 
 const naoEncontrada = () => new HttpError(404, 'Reserva não encontrada.');
 
@@ -30,20 +36,38 @@ export async function criar(quem: UsuarioAutenticado, dados: DadosNovaReserva) {
   const reserva = { ...dados, clienteId: quem.clienteId };
   return emTransacao(async (conexao) => {
     await exigirReservaPermitida(reserva, conexao);
-    return reservaRepository.criar(reserva, conexao);
+    const reservaId = await reservaRepository.criar(reserva, conexao);
+    await reservaRepository.registrarEvento(
+      { reservaId, statusAnterior: null, statusNovo: 'pendente', autor: quem.papel },
+      conexao,
+    );
+    return reservaId;
   });
 }
 
-export const listar = (quem: UsuarioAutenticado) => reservaRepository.listar(alcanceDe(quem));
+export const listar = (quem: UsuarioAutenticado, filtro: FiltroReservas) =>
+  reservaRepository.listar(alcanceDe(quem), filtro);
+
+/**
+ * Vagas de cada horário em que ainda dá para reservar no dia. Usa as mesmas regras da criação,
+ * então horários que já passaram e fins de semana não aparecem.
+ */
+export async function disponibilidade(data: string, agora = new Date()) {
+  const ocupacao = await reservaRepository.contarAtivasPorHorario(data, HORARIOS);
+  const horarios = ocupacao
+    .filter(({ dataHora }) => motivoDaRecusa(dataHora, agora) === null)
+    .map(({ horario, dataHora, ocupadas }) => ({
+      horario,
+      dataHora,
+      vagas: Math.max(CAPACIDADE_POR_HORARIO - ocupadas, 0),
+    }));
+  return { data, horarios };
+}
 
 /** Cancelar ou mudar só as observações é sempre possível, mesmo depois da data da reserva. */
 function precisaConferirRegras(atual: Reserva, nova: Reserva) {
   if (nova.status === 'cancelada') return false;
-  return (
-    atual.status === 'cancelada' ||
-    atual.numeroPessoas !== nova.numeroPessoas ||
-    atual.dataHora.getTime() !== nova.dataHora.getTime()
-  );
+  return atual.numeroPessoas !== nova.numeroPessoas || atual.dataHora.getTime() !== nova.dataHora.getTime();
 }
 
 export async function atualizar(quem: UsuarioAutenticado, id: number, dados: DadosAlteracaoReserva) {
@@ -64,11 +88,17 @@ export async function atualizar(quem: UsuarioAutenticado, id: number, dados: Dad
       // Aqui `null` tem significado: apagar as observações.
       observacoes: dados.observacoes === undefined ? atual.observacoes : dados.observacoes,
     };
+    exigirTransicaoValida(atual.status, nova.status);
     if (precisaConferirRegras(atual, nova)) await exigirReservaPermitida(nova, conexao);
     await reservaRepository.salvar(nova, conexao);
+    if (nova.status !== atual.status) {
+      await reservaRepository.registrarEvento(
+        { reservaId: id, statusAnterior: atual.status, statusNovo: nova.status, autor: quem.papel },
+        conexao,
+      );
+    }
   });
 }
 
-export async function excluir(quem: UsuarioAutenticado, id: number) {
-  if (!(await reservaRepository.excluir(alcanceDe(quem), id))) throw naoEncontrada();
-}
+/** A reserva não é apagada: fica cancelada, para o histórico mostrar a desistência. */
+export const cancelar = (quem: UsuarioAutenticado, id: number) => atualizar(quem, id, { status: 'cancelada' });

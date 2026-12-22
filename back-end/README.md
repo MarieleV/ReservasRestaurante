@@ -23,6 +23,12 @@ Node.js, TypeScript, Express e PostgreSQL. Precisa do Node.js 22.12 ou mais rece
 
 A API responde em `http://localhost:3000/api`.
 
+## Documentação interativa
+
+Com a API rodando, abra `http://localhost:3000/api/docs`. A página lista todas as rotas, com exemplos e respostas de erro, e permite testá-las: faça o login em `POST /api/auth/login`, e as próximas chamadas já vão com a sessão.
+
+A especificação OpenAPI 3.1 fica em `/api/docs/openapi.json`, para importar no Postman ou gerar clientes. Ela é gerada dos mesmos esquemas Zod que validam as requisições. Os testes falham se ela for inválida, se faltar uma rota ou se uma resposta real não tiver o formato documentado.
+
 ## Organização
 
 Cada módulo em `src/modules` segue as mesmas camadas:
@@ -55,14 +61,14 @@ Depois de 10 senhas erradas em 15 minutos, o endereço IP recebe 429 até o fim 
 
 ## Quem pode fazer o quê
 
-| Ação                                | Cliente                      | Administrador     |
-| ----------------------------------- | ---------------------------- | ----------------- |
-| Listar usuários e clientes          | Não                          | Sim               |
-| Ver ou excluir uma conta            | Somente a própria            | Qualquer uma      |
-| Alterar uma conta                   | Somente a própria            | Somente a própria |
-| Criar reserva                       | Sim                          | Não               |
-| Listar, alterar ou excluir reservas | Somente as próprias          | Todas             |
-| Mudar o status da reserva           | Somente cancelar as próprias | Qualquer status   |
+| Ação                                 | Cliente                      | Administrador     |
+| ------------------------------------ | ---------------------------- | ----------------- |
+| Listar usuários e clientes           | Não                          | Sim               |
+| Ver ou excluir uma conta             | Somente a própria            | Qualquer uma      |
+| Alterar uma conta                    | Somente a própria            | Somente a própria |
+| Criar reserva                        | Sim                          | Não               |
+| Listar, alterar ou cancelar reservas | Somente as próprias          | Todas             |
+| Mudar o status da reserva            | Somente cancelar as próprias | Qualquer status   |
 
 O papel é lido do banco a cada requisição. Ações restritas ao administrador respondem 403, e dados de outra pessoa respondem 404, para não revelar que existem.
 
@@ -80,6 +86,57 @@ O papel é lido do banco a cada requisição. Ações restritas ao administrador
 As mesmas regras valem ao criar e ao editar. Dia e horário são calculados em `America/Sao_Paulo`, qualquer que seja o fuso do servidor. Cancelar ou mudar só as observações é possível mesmo depois da data.
 
 A capacidade e a duplicidade são garantidas mesmo com pedidos simultâneos. O [registro da decisão](../docs/adr/0001-capacidade-sob-concorrencia.md) explica como e compara as alternativas.
+
+## Consultas
+
+### Listas paginadas
+
+`GET /api/reservas`, `GET /api/clientes` e `GET /api/usuarios` devolvem uma página por vez:
+
+```json
+{ "itens": [], "pagina": 1, "porPagina": 20, "total": 0 }
+```
+
+| Parâmetro   | Padrão | Valores                                                 |
+| ----------- | ------ | ------------------------------------------------------- |
+| `pagina`    | 1      | A partir de 1                                           |
+| `porPagina` | 20     | De 1 a 100                                              |
+| `data`      | Todas  | Só em reservas. Um dia, como `2027-03-03`               |
+| `status`    | Todos  | Só em reservas. `pendente`, `confirmada` ou `cancelada` |
+
+As reservas vêm em ordem de data e horário. O dia é o do calendário do restaurante: uma reserva às 22:00 pertence ao dia dela, mesmo já sendo o dia seguinte em UTC.
+
+### Disponibilidade
+
+`GET /api/reservas/disponibilidade?data=2027-03-03` devolve as vagas de cada horário em que ainda dá para reservar:
+
+```json
+{
+  "data": "2027-03-03",
+  "horarios": [{ "horario": "19:00", "dataHora": "2027-03-03T22:00:00.000Z", "vagas": 13 }]
+}
+```
+
+As regras são as mesmas da criação: horários que já passaram e fins de semana não aparecem, e um horário lotado aparece com 0 vagas. Para criar a reserva, envie o `dataHora` recebido.
+
+As consultas foram conferidas com `EXPLAIN ANALYZE` em 81 mil reservas. O [relatório](../docs/consultas-e-indices.md) mostra os índices usados e o que a medição mudou.
+
+## Status e histórico
+
+```text
+pendente ──► confirmada
+    │                 │
+    └──► cancelada ◄──┘
+```
+
+- Uma reserva cancelada não muda mais. Para voltar, o cliente faz uma reserva nova.
+- Uma confirmada não volta a pendente.
+- Transição inválida responde 409.
+- `DELETE /api/reservas/:id` cancela a reserva. Ela continua gravada, com o histórico.
+
+Cada criação e cada mudança de status gravam uma linha em `reservas_eventos`, na mesma transação: status anterior, status novo, quem mudou (`cliente` ou `admin`) e quando. O banco recusa alterar ou apagar um evento. Os eventos só saem junto com a conta do cliente.
+
+`usuarios`, `clientes` e `reservas` têm `atualizado_em`, que o banco atualiza a cada alteração. A ingestão de dados usa essa coluna para buscar só o que mudou.
 
 ## Formato dos erros
 

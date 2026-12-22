@@ -1,6 +1,11 @@
 import type { RequestHandler } from 'express';
 import { parametroId, validar } from '../../validation/validar.ts';
-import { alteracaoReservaSchema, novaReservaSchema } from './reservaSchemas.ts';
+import {
+  alteracaoReservaSchema,
+  disponibilidadeSchema,
+  filtroReservasSchema,
+  novaReservaSchema,
+} from './reservaSchemas.ts';
 import * as reservaService from './reservaService.ts';
 
 export const criar: RequestHandler = async (req, res) => {
@@ -9,7 +14,12 @@ export const criar: RequestHandler = async (req, res) => {
 };
 
 export const listar: RequestHandler = async (req, res) => {
-  res.json(await reservaService.listar(req.usuario));
+  res.json(await reservaService.listar(req.usuario, validar(filtroReservasSchema, req.query)));
+};
+
+export const disponibilidade: RequestHandler = async (req, res) => {
+  const { data } = validar(disponibilidadeSchema, req.query);
+  res.json(await reservaService.disponibilidade(data));
 };
 
 export const atualizar: RequestHandler = async (req, res) => {
@@ -18,8 +28,8 @@ export const atualizar: RequestHandler = async (req, res) => {
   res.status(204).end();
 };
 
-export const excluir: RequestHandler = async (req, res) => {
+export const cancelar: RequestHandler = async (req, res) => {
   const { id } = validar(parametroId, req.params);
-  await reservaService.excluir(req.usuario, id);
+  await reservaService.cancelar(req.usuario, id);
   res.status(204).end();
 };

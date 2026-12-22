@@ -1,4 +1,5 @@
 import HttpError from '../../errors/HttpError.ts';
+import type { StatusReserva } from './reservaRepository.ts';
 
 /** Fuso do restaurante. Dia e horário são sempre calculados nele, qualquer que seja o fuso do servidor. */
 export const FUSO_RESTAURANTE = 'America/Sao_Paulo';
@@ -27,17 +28,37 @@ function noRestaurante(dataHora: Date) {
   return { diaDaSemana: partes.weekday, horario: `${partes.hour}:${partes.minute}` };
 }
 
-const recusar = (mensagem: string) => new HttpError(400, mensagem, [{ campo: 'dataHora', mensagem }]);
+/** Por que o restaurante não aceita reserva neste momento, ou `null` se aceita. */
+export function motivoDaRecusa(dataHora: Date, agora = new Date()): string | null {
+  if (dataHora <= agora) return 'Escolha uma data e um horário que ainda não passaram.';
+
+  const { diaDaSemana, horario } = noRestaurante(dataHora);
+  if (FIM_DE_SEMANA.includes(diaDaSemana)) return 'O restaurante abre de segunda a sexta. Escolha outra data.';
+  if (!HORARIOS.includes(horario)) {
+    return 'Escolha um horário das 12:00 às 14:30 ou das 19:00 às 22:00, a cada 30 minutos.';
+  }
+  return null;
+}
 
 /** Confere se o restaurante atende na data e no horário pedidos. */
 export function exigirHorarioDeAtendimento(dataHora: Date, agora = new Date()) {
-  if (dataHora <= agora) throw recusar('Escolha uma data e um horário que ainda não passaram.');
+  const mensagem = motivoDaRecusa(dataHora, agora);
+  if (mensagem) throw new HttpError(400, mensagem, [{ campo: 'dataHora', mensagem }]);
+}
 
-  const { diaDaSemana, horario } = noRestaurante(dataHora);
-  if (FIM_DE_SEMANA.includes(diaDaSemana)) {
-    throw recusar('O restaurante abre de segunda a sexta. Escolha outra data.');
-  }
-  if (!HORARIOS.includes(horario)) {
-    throw recusar('Escolha um horário das 12:00 às 14:30 ou das 19:00 às 22:00, a cada 30 minutos.');
+/**
+ * Para onde cada status pode ir. Uma reserva cancelada não muda mais:
+ * para voltar, o cliente faz uma reserva nova, e o histórico continua fiel.
+ */
+const TRANSICOES: Record<StatusReserva, readonly StatusReserva[]> = {
+  pendente: ['confirmada', 'cancelada'],
+  confirmada: ['cancelada'],
+  cancelada: [],
+};
+
+export function exigirTransicaoValida(de: StatusReserva, para: StatusReserva) {
+  if (de === 'cancelada') throw new HttpError(409, 'Esta reserva foi cancelada e não pode mais ser alterada.');
+  if (de !== para && !TRANSICOES[de].includes(para)) {
+    throw new HttpError(409, `Uma reserva ${de} não pode passar para ${para}.`);
   }
 }

@@ -101,7 +101,7 @@ Abra `http://localhost:5173` e entre com uma destas contas fictícias:
    npm run dev
    ```
 
-A API responde em `http://localhost:3000/api`.
+A API responde em `http://localhost:3000/api`, com a documentação interativa em `http://localhost:3000/api/docs`.
 
 ### Testes
 
@@ -186,10 +186,9 @@ Estes são os requisitos definidos para o sistema completo. Nem todos foram conc
 
 ## Próximos passos
 
-1. **Back-end:** histórico de status, consulta de disponibilidade e documentação OpenAPI
-2. **Engenharia de dados:** ingestão incremental, modelo dimensional com dbt, testes de qualidade e painel de indicadores
-3. **Integração:** interface ligada à API e testes de ponta a ponta
-4. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático
+1. **Engenharia de dados:** ingestão incremental, modelo dimensional com dbt, testes de qualidade e painel de indicadores
+2. **Integração:** interface ligada à API e testes de ponta a ponta
+3. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático
 
 O planejamento detalhado está nos [marcos do projeto](https://github.com/MarieleV/ReservasRestaurante/milestones).
 

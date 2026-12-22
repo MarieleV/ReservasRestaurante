@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { exigirHorarioDeAtendimento, HORARIOS } from '../src/modules/reservas/reservaRegras.ts';
+import { exigirHorarioDeAtendimento, exigirTransicaoValida, HORARIOS } from '../src/modules/reservas/reservaRegras.ts';
+import { STATUS_RESERVA } from '../src/modules/reservas/reservaRepository.ts';
 
 const AGORA = new Date('2027-03-01T10:00:00-03:00'); // segunda-feira
 const conferir = (dataHora: string, agora = AGORA) => exigirHorarioDeAtendimento(new Date(dataHora), agora);
@@ -50,4 +51,32 @@ it('recusa o horário que já passou ou está começando agora', () => {
   expect(() => conferir('2027-03-03T12:00:00-03:00', agora)).toThrow('ainda não passaram');
   expect(() => conferir('2027-03-03T12:30:00-03:00', agora)).toThrow('ainda não passaram');
   expect(() => conferir('2027-03-03T13:00:00-03:00', agora)).not.toThrow();
+});
+
+describe('mudança de status', () => {
+  const permitidas = [
+    ['pendente', 'pendente'],
+    ['pendente', 'confirmada'],
+    ['pendente', 'cancelada'],
+    ['confirmada', 'confirmada'],
+    ['confirmada', 'cancelada'],
+  ] as const;
+  const proibidas = [
+    ['confirmada', 'pendente'],
+    ['cancelada', 'pendente'],
+    ['cancelada', 'confirmada'],
+    ['cancelada', 'cancelada'],
+  ] as const;
+
+  it.each(permitidas)('permite de %s para %s', (de, para) => {
+    expect(() => exigirTransicaoValida(de, para)).not.toThrow();
+  });
+
+  it.each(proibidas)('recusa de %s para %s com 409', (de, para) => {
+    expect(() => exigirTransicaoValida(de, para)).toThrow(expect.objectContaining({ status: 409 }));
+  });
+
+  it('cobre todas as combinações de status', () => {
+    expect(permitidas.length + proibidas.length).toBe(STATUS_RESERVA.length ** 2);
+  });
 });

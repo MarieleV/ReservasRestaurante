@@ -11,7 +11,8 @@ const reservar = async (auth: typeof ana.auth) => {
   const { body } = await api.post('/api/reservas').set(auth).send(reserva).expect(201);
   return body.id as number;
 };
-const listarReservas = async (auth: typeof ana.auth) => (await api.get('/api/reservas').set(auth).expect(200)).body;
+const listarReservas = async (auth: typeof ana.auth) =>
+  (await api.get('/api/reservas').set(auth).expect(200)).body.itens;
 
 beforeEach(async () => {
   await limparBanco();
@@ -82,8 +83,8 @@ describe('admin', () => {
   });
 
   it('lista e exclui clientes', async () => {
-    expect((await api.get('/api/clientes').set(admin.auth).expect(200)).body).toHaveLength(2);
-    expect((await api.get('/api/usuarios').set(admin.auth).expect(200)).body).toHaveLength(3);
+    expect((await api.get('/api/clientes').set(admin.auth).expect(200)).body.itens).toHaveLength(2);
+    expect((await api.get('/api/usuarios').set(admin.auth).expect(200)).body.itens).toHaveLength(3);
     await api.delete(`/api/clientes/${ana.clienteId}`).set(admin.auth).expect(204);
     await api.get(`/api/usuarios/${ana.userId}`).set(admin.auth).expect(404);
   });
