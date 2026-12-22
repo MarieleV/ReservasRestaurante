@@ -108,9 +108,9 @@ A API responde em `http://localhost:3000/api`, com a documentação interativa e
 
 Rode `npm run check` em `front-end` ou `back-end`. São as mesmas verificações do CI. Os testes do back-end usam um PostgreSQL real, então o banco precisa estar no ar.
 
-### Dados sintéticos
+### Dados
 
-Para ter dois anos de reservas fictícias no banco local, siga o guia de [dados](dados/README.md).
+Para ter dois anos de reservas fictícias no banco local e copiá-las para Parquet, siga o guia de [dados](dados/README.md).
 
 Todos os comandos estão nos guias do [front-end](front-end/README.md), do [back-end](back-end/README.md) e de [dados](dados/README.md).
 
@@ -141,7 +141,7 @@ flowchart LR
 │   │   ├── app.ts          # Rotas
 │   │   └── server.ts       # Inicialização
 │   └── test/               # Testes da API com banco real
-├── dados/                  # Gerador de dados sintéticos, em Python
+├── dados/                  # Dados sintéticos e ingestão para Parquet, em Python
 ├── docs/
 │   ├── adr/                # Decisões técnicas
 │   └── dados/              # Modelo dimensional, métricas e dicionário

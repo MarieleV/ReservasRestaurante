@@ -111,6 +111,6 @@ O modelo não tem nome, CPF, e-mail, telefone nem observações das reservas.
 
 ## Pontos para as próximas etapas
 
-- **Exclusões (D03).** Quando um cliente exclui a conta, as linhas dele somem da origem, e uma busca por `atualizado_em` nunca percebe isso. A ingestão precisa comparar os ids presentes na origem com os já ingeridos e remover os ausentes, como pede a LGPD.
-- **Registros atrasados (D03).** `atualizado_em` marca o início da transação, que pode terminar depois. Por isso a ingestão relê uma pequena janela antes da última marca d'água.
+- **Exclusões (D03).** Quando um cliente exclui a conta, as linhas dele somem da origem, e uma busca por `atualizado_em` nunca percebe isso. A ingestão compara os ids presentes na origem com os já ingeridos e remove os ausentes, como pede a LGPD. Veja a [ingestão](../../dados/README.md#ingestão-incremental).
+- **Registros atrasados (D03).** `atualizado_em` marca o início da transação, que pode terminar depois. Por isso a ingestão relê 15 minutos antes da última marca d'água.
 - **Volume (D02).** Os dados sintéticos devem cobrir dois anos, com horários vazios, horários lotados, cancelamentos em várias antecedências e clientes que voltam e que não voltam, para todas as métricas terem casos.
