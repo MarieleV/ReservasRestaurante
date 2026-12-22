@@ -23,6 +23,12 @@ Node.js, TypeScript, Express e PostgreSQL. Precisa do Node.js 22.12 ou mais rece
 
 A API responde em `http://localhost:3000/api`.
 
+## Documentação interativa
+
+Com a API rodando, abra `http://localhost:3000/api/docs`. A página lista todas as rotas, com exemplos e respostas de erro, e permite testá-las: faça o login em `POST /api/auth/login`, e as próximas chamadas já vão com a sessão.
+
+A especificação OpenAPI 3.1 fica em `/api/docs/openapi.json`, para importar no Postman ou gerar clientes. Ela é gerada dos mesmos esquemas Zod que validam as requisições. Os testes falham se ela for inválida, se faltar uma rota ou se uma resposta real não tiver o formato documentado.
+
 ## Organização
 
 Cada módulo em `src/modules` segue as mesmas camadas:
