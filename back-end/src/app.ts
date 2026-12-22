@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import env from './config/env.ts';
+import docsRoutes from './docs/docsRoutes.ts';
 import HttpError from './errors/HttpError.ts';
 import errorMiddleware from './middlewares/errorMiddleware.ts';
 import { criarLogMiddleware } from './middlewares/logMiddleware.ts';
@@ -21,6 +22,7 @@ export function criarApp(logger: Logger) {
   app.use(express.json());
   app.use(cookieParser());
 
+  app.use('/api/docs', docsRoutes);
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/clientes', clienteRoutes);
