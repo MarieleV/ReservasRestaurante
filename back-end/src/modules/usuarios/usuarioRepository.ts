@@ -1,5 +1,6 @@
 import db from '../../config/db.ts';
 import type { Conexao } from '../../config/transacao.ts';
+import { limiteEDeslocamento, type Pagina, type Paginacao } from '../../validation/paginacao.ts';
 
 const COLUNAS_PUBLICAS = 'id, nome, email, cpf, telefone';
 
@@ -33,9 +34,16 @@ const usuarioRepository = {
     return rows[0].id;
   },
 
-  async listarTodos(): Promise<Usuario[]> {
-    const { rows } = await db.query<Usuario>(`SELECT ${COLUNAS_PUBLICAS} FROM usuarios ORDER BY nome`);
-    return rows;
+  /** Em ordem de nome; o id desempata entre homônimos. */
+  async listar(paginacao: Paginacao): Promise<Pagina<Usuario>> {
+    const [itens, contagem] = await Promise.all([
+      db.query<Usuario>(
+        `SELECT ${COLUNAS_PUBLICAS} FROM usuarios ORDER BY nome, id LIMIT $1 OFFSET $2`,
+        limiteEDeslocamento(paginacao),
+      ),
+      db.query<{ total: number }>('SELECT count(*)::int AS total FROM usuarios'),
+    ]);
+    return { itens: itens.rows, total: contagem.rows[0].total, ...paginacao };
   },
 
   async buscarPorId(id: number): Promise<Usuario | undefined> {

@@ -1,6 +1,9 @@
 import db from '../../config/db.ts';
 import type { Conexao } from '../../config/transacao.ts';
+import { limiteEDeslocamento, type Pagina } from '../../validation/paginacao.ts';
 import type { Papel } from '../auth/usuarioAutenticado.ts';
+import { FUSO_RESTAURANTE } from './reservaRegras.ts';
+import type { FiltroReservas } from './reservaSchemas.ts';
 
 export const STATUS_RESERVA = ['pendente', 'confirmada', 'cancelada'] as const;
 export type StatusReserva = (typeof STATUS_RESERVA)[number];
@@ -37,6 +40,23 @@ export type Alcance = { clienteId: number } | 'todas';
 
 const filtroDeCliente = (alcance: Alcance) => (alcance === 'todas' ? null : alcance.clienteId);
 
+/**
+ * Filtros da listagem. A data vira um intervalo de data_hora, do início ao fim do dia no restaurante,
+ * para o PostgreSQL poder usar o índice da coluna.
+ */
+const FILTROS_DA_LISTA = `
+  FROM reservas r
+  WHERE ($1::int IS NULL OR r.cliente_id = $1)
+    AND ($2::date IS NULL OR (r.data_hora >= $2::date::timestamp AT TIME ZONE $3
+                              AND r.data_hora < ($2::date + 1)::timestamp AT TIME ZONE $3))
+    AND ($4::text IS NULL OR r.status = $4)`;
+
+export interface OcupacaoDoHorario {
+  horario: string;
+  dataHora: Date;
+  ocupadas: number;
+}
+
 const reservaRepository = {
   async criar({ clienteId, numeroPessoas, dataHora, observacoes }: NovaReserva, conexao: Conexao): Promise<number> {
     const { rows } = await conexao.query<{ id: number }>(
@@ -46,16 +66,41 @@ const reservaRepository = {
     return rows[0].id;
   },
 
-  async listar(alcance: Alcance): Promise<ReservaResumo[]> {
-    const { rows } = await db.query<ReservaResumo>(
-      `SELECT r.id, r.numero_pessoas AS "numeroPessoas", r.data_hora AS "dataHora", r.status, r.observacoes,
-              u.nome AS "nomeCliente"
-       FROM reservas r
-       JOIN clientes c ON c.id = r.cliente_id
-       JOIN usuarios u ON u.id = c.usuario_id
-       WHERE $1::int IS NULL OR r.cliente_id = $1
-       ORDER BY r.data_hora`,
-      [filtroDeCliente(alcance)],
+  /**
+   * Em ordem de data; o id desempata, para nenhuma reserva aparecer em duas páginas.
+   * A página é escolhida antes de buscar os nomes: assim o OFFSET não busca o nome das reservas que pula.
+   */
+  async listar(alcance: Alcance, { data, status, ...paginacao }: FiltroReservas): Promise<Pagina<ReservaResumo>> {
+    const filtros = [filtroDeCliente(alcance), data ?? null, FUSO_RESTAURANTE, status ?? null];
+    const [itens, contagem] = await Promise.all([
+      db.query<ReservaResumo>(
+        `SELECT p.id, p.numero_pessoas AS "numeroPessoas", p.data_hora AS "dataHora", p.status, p.observacoes,
+                u.nome AS "nomeCliente"
+         FROM (
+           SELECT r.id, r.cliente_id, r.numero_pessoas, r.data_hora, r.status, r.observacoes
+           ${FILTROS_DA_LISTA}
+           ORDER BY r.data_hora, r.id
+           LIMIT $5 OFFSET $6
+         ) AS p
+         JOIN clientes c ON c.id = p.cliente_id
+         JOIN usuarios u ON u.id = c.usuario_id
+         ORDER BY p.data_hora, p.id`,
+        [...filtros, ...limiteEDeslocamento(paginacao)],
+      ),
+      db.query<{ total: number }>(`SELECT count(*)::int AS total ${FILTROS_DA_LISTA}`, filtros),
+    ]);
+    return { itens: itens.rows, total: contagem.rows[0].total, ...paginacao };
+  },
+
+  /** Reservas ativas em cada horário de um dia, na ordem de `horarios`. */
+  async contarAtivasPorHorario(data: string, horarios: string[]): Promise<OcupacaoDoHorario[]> {
+    const { rows } = await db.query<OcupacaoDoHorario>(
+      `SELECT h.horario, inicio AS "dataHora",
+              (SELECT count(*)::int FROM reservas r WHERE r.data_hora = inicio AND r.status <> 'cancelada') AS ocupadas
+       FROM unnest($3::text[]) WITH ORDINALITY AS h (horario, ordem)
+       CROSS JOIN LATERAL (SELECT ($1::date + h.horario::time) AT TIME ZONE $2 AS inicio) AS s
+       ORDER BY h.ordem`,
+      [data, FUSO_RESTAURANTE, horarios],
     );
     return rows;
   },

@@ -1,9 +1,15 @@
 import { type Conexao, emTransacao } from '../../config/transacao.ts';
 import HttpError from '../../errors/HttpError.ts';
 import type { UsuarioAutenticado } from '../auth/usuarioAutenticado.ts';
-import { CAPACIDADE_POR_HORARIO, exigirHorarioDeAtendimento, exigirTransicaoValida } from './reservaRegras.ts';
+import {
+  CAPACIDADE_POR_HORARIO,
+  exigirHorarioDeAtendimento,
+  exigirTransicaoValida,
+  HORARIOS,
+  motivoDaRecusa,
+} from './reservaRegras.ts';
 import reservaRepository, { type Alcance, type Reserva } from './reservaRepository.ts';
-import type { DadosAlteracaoReserva, DadosNovaReserva } from './reservaSchemas.ts';
+import type { DadosAlteracaoReserva, DadosNovaReserva, FiltroReservas } from './reservaSchemas.ts';
 
 const naoEncontrada = () => new HttpError(404, 'Reserva não encontrada.');
 
@@ -39,7 +45,24 @@ export async function criar(quem: UsuarioAutenticado, dados: DadosNovaReserva) {
   });
 }
 
-export const listar = (quem: UsuarioAutenticado) => reservaRepository.listar(alcanceDe(quem));
+export const listar = (quem: UsuarioAutenticado, filtro: FiltroReservas) =>
+  reservaRepository.listar(alcanceDe(quem), filtro);
+
+/**
+ * Vagas de cada horário em que ainda dá para reservar no dia. Usa as mesmas regras da criação,
+ * então horários que já passaram e fins de semana não aparecem.
+ */
+export async function disponibilidade(data: string, agora = new Date()) {
+  const ocupacao = await reservaRepository.contarAtivasPorHorario(data, HORARIOS);
+  const horarios = ocupacao
+    .filter(({ dataHora }) => motivoDaRecusa(dataHora, agora) === null)
+    .map(({ horario, dataHora, ocupadas }) => ({
+      horario,
+      dataHora,
+      vagas: Math.max(CAPACIDADE_POR_HORARIO - ocupadas, 0),
+    }));
+  return { data, horarios };
+}
 
 /** Cancelar ou mudar só as observações é sempre possível, mesmo depois da data da reserva. */
 function precisaConferirRegras(atual: Reserva, nova: Reserva) {

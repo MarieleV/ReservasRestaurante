@@ -79,7 +79,7 @@ describe('cancelamento', () => {
   it('DELETE cancela a reserva, que continua na lista', async () => {
     await api.delete(reserva).set(ana.auth).expect(204);
     const { body } = await api.get('/api/reservas').set(ana.auth).expect(200);
-    expect(body).toMatchObject([{ status: 'cancelada' }]);
+    expect(body.itens).toMatchObject([{ status: 'cancelada' }]);
     expect(await eventos()).toEqual([CRIACAO, { de: 'pendente', para: 'cancelada', autor: 'cliente' }]);
   });
 

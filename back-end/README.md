@@ -81,6 +81,40 @@ As mesmas regras valem ao criar e ao editar. Dia e horário são calculados em `
 
 A capacidade e a duplicidade são garantidas mesmo com pedidos simultâneos. O [registro da decisão](../docs/adr/0001-capacidade-sob-concorrencia.md) explica como e compara as alternativas.
 
+## Consultas
+
+### Listas paginadas
+
+`GET /api/reservas`, `GET /api/clientes` e `GET /api/usuarios` devolvem uma página por vez:
+
+```json
+{ "itens": [], "pagina": 1, "porPagina": 20, "total": 0 }
+```
+
+| Parâmetro   | Padrão | Valores                                                 |
+| ----------- | ------ | ------------------------------------------------------- |
+| `pagina`    | 1      | A partir de 1                                           |
+| `porPagina` | 20     | De 1 a 100                                              |
+| `data`      | Todas  | Só em reservas. Um dia, como `2027-03-03`               |
+| `status`    | Todos  | Só em reservas. `pendente`, `confirmada` ou `cancelada` |
+
+As reservas vêm em ordem de data e horário. O dia é o do calendário do restaurante: uma reserva às 22:00 pertence ao dia dela, mesmo já sendo o dia seguinte em UTC.
+
+### Disponibilidade
+
+`GET /api/reservas/disponibilidade?data=2027-03-03` devolve as vagas de cada horário em que ainda dá para reservar:
+
+```json
+{
+  "data": "2027-03-03",
+  "horarios": [{ "horario": "19:00", "dataHora": "2027-03-03T22:00:00.000Z", "vagas": 13 }]
+}
+```
+
+As regras são as mesmas da criação: horários que já passaram e fins de semana não aparecem, e um horário lotado aparece com 0 vagas. Para criar a reserva, envie o `dataHora` recebido.
+
+As consultas foram conferidas com `EXPLAIN ANALYZE` em 81 mil reservas. O [relatório](../docs/consultas-e-indices.md) mostra os índices usados e o que a medição mudou.
+
 ## Status e histórico
 
 ```text
