@@ -20,6 +20,11 @@ venv/
 .venv/
 env/
 
+# === DADOS (Python) ===
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
 # === SISTEMA OPERACIONAL ===
 .DS_Store
 Thumbs.db
