@@ -87,10 +87,11 @@ Uma linha por criação ou mudança de status. Só recebe linhas novas.
 | `status_novo`            | `VARCHAR`       | `pendente`, `confirmada` ou `cancelada`                    | `e.status_novo`                               |
 | `autor`                  | `VARCHAR`       | `cliente`, `admin`, ou `sistema` nos eventos reconstruídos | `e.autor`                                     |
 | `horas_antes_da_reserva` | `DECIMAL(10,2)` | Horas entre o evento e o início da reserva                 | `r.data_hora - e.ocorrido_em`                 |
+| `data_ingestao`          | `DATE`          | Dia, em UTC, da ingestão que trouxe o evento               | Partição do arquivo no lago                   |
 
 ## fct_ocupacao_horario
 
-Uma linha por horário de atendimento em cada dia em que o restaurante abre, até a data de referência. Horários sem reserva aparecem com zero.
+Uma linha por horário de atendimento em cada dia em que o restaurante abre, do primeiro dia com reservas até a data de referência. Horários sem reserva aparecem com zero.
 
 | Coluna             | Tipo           | Descrição                                                                                                                               | Origem                             |
 | ------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |

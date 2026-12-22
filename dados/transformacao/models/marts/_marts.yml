@@ -1,0 +1,110 @@
+version: 2
+
+# As colunas e os tipos seguem docs/dados/dicionario.md. O contrato faz o build falhar se divergirem.
+
+models:
+  - name: dim_data
+    description: Um dia do calendário, do primeiro ano com dados até o fim do ano seguinte ao da referência.
+    columns:
+      - name: data
+        data_type: date
+        description: Chave. O dia.
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - {name: ano, data_type: integer, description: "Ano, como 2027."}
+      - {name: trimestre, data_type: integer, description: De 1 a 4.}
+      - {name: mes, data_type: integer, description: De 1 a 12.}
+      - {name: nome_do_mes, data_type: varchar, description: Janeiro a Dezembro.}
+      - {name: semana_iso, data_type: integer, description: Semana do ano no padrão ISO 8601.}
+      - {name: dia_da_semana, data_type: integer, description: "De 1, segunda-feira, a 7, domingo."}
+      - {name: nome_dia_da_semana, data_type: varchar, description: Segunda-feira a Domingo.}
+      - {name: restaurante_abre, data_type: boolean, description: Verdadeiro de segunda a sexta. Não considera feriados.}
+
+  - name: dim_horario
+    description: Um horário de atendimento. São 13, vindos do seed horarios.csv.
+    columns:
+      - name: horario
+        data_type: varchar
+        description: Chave. Como 19:30.
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - {name: hora, data_type: integer, description: "Hora, como 19."}
+      - {name: minuto, data_type: integer, description: 0 ou 30.}
+      - {name: turno, data_type: varchar, description: "almoço, das 12:00 às 14:30, ou jantar, das 19:00 às 22:00."}
+      - {name: ordem, data_type: integer, description: "Posição no dia, de 1 a 13, para ordenar gráficos."}
+      - {name: capacidade, data_type: integer, description: Reservas aceitas no horário. Hoje, 15 em todos.}
+
+  - name: dim_cliente
+    description: Um cliente, sem dados pessoais, com as datas que medem o retorno.
+    columns:
+      - name: cliente_chave
+        data_type: varchar
+        description: Chave. Pseudônimo do cliente.
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - {name: data_cadastro, data_type: date, description: Dia do cadastro.}
+      - {name: data_primeira_reserva, data_type: date, description: Dia da primeira reserva realizada.}
+      - {name: data_segunda_reserva, data_type: date, description: "Dia da segunda reserva realizada, em outro dia. Vazia se não houver."}
+      - {name: mes_da_coorte, data_type: date, description: Primeiro dia do mês da primeira reserva realizada.}
+      - {name: reservas_realizadas, data_type: integer, description: Quantas reservas realizadas o cliente tem.}
+
+  - name: fct_reservas
+    description: >
+      Uma linha por reserva, com o estado atual e as datas de cada etapa (snapshot acumulado).
+      Realizada é a reserva não cancelada com data até a data de referência.
+    columns:
+      - name: reserva_id
+        data_type: integer
+        description: Chave. Id da reserva na API.
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - {name: cliente_chave, data_type: varchar, description: Quem reservou.}
+      - {name: data_reserva, data_type: date, description: Dia da reserva no fuso do restaurante.}
+      - {name: horario, data_type: varchar, description: Horário da reserva no fuso do restaurante.}
+      - {name: inicio_reserva, data_type: timestamp with time zone, description: Instante da reserva.}
+      - {name: numero_pessoas, data_type: integer, description: De 1 a 20.}
+      - {name: status_atual, data_type: varchar, description: "pendente, confirmada ou cancelada."}
+      - {name: foi_cancelada, data_type: boolean, description: O status atual é cancelada.}
+      - {name: foi_realizada, data_type: boolean, description: Não cancelada e com data até a data de referência.}
+      - {name: criada_em, data_type: timestamp with time zone, description: Quando a reserva foi feita.}
+      - {name: data_criacao, data_type: date, description: Dia em que a reserva foi feita.}
+      - {name: dias_de_antecedencia, data_type: integer, description: Dias entre fazer a reserva e o dia dela.}
+      - {name: confirmada_em, data_type: timestamp with time zone, description: Quando foi confirmada. Vazia se nunca foi ou se o histórico está incompleto.}
+      - {name: horas_ate_confirmacao, data_type: "decimal(10,2)", description: Horas entre criar e confirmar.}
+      - {name: cancelada_em, data_type: timestamp with time zone, description: Quando foi cancelada. Vazia se não foi ou se o histórico está incompleto.}
+      - {name: cancelada_por, data_type: varchar, description: "cliente ou admin. Vazia se não foi cancelada."}
+      - {name: horas_entre_cancelamento_e_reserva, data_type: "decimal(10,2)", description: Horas entre cancelar e o início da reserva. Negativa se cancelada depois do horário.}
+      - {name: historico_completo, data_type: boolean, description: O histórico começa na criação. Falso para reservas anteriores ao registro de eventos.}
+      - {name: atualizado_em, data_type: timestamp with time zone, description: Última alteração na origem.}
+
+  - name: fct_eventos_reserva
+    description: >
+      Uma linha por criação ou mudança de status (transação). Incremental: cada execução processa
+      só as ingestões novas. Os eventos de quem excluiu a conta são apagados.
+    columns:
+      - name: evento_id
+        data_type: bigint
+        description: Chave.
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - {name: reserva_id, data_type: integer, description: A reserva.}
+      - {name: cliente_chave, data_type: varchar, description: O cliente da reserva.}
+      - {name: ocorrido_em, data_type: timestamp with time zone, description: Quando aconteceu.}
+      - {name: data_evento, data_type: date, description: Dia em que aconteceu.}
+      - {name: status_anterior, data_type: varchar, description: Vazio na criação.}
+      - {name: status_novo, data_type: varchar, description: "pendente, confirmada ou cancelada."}
+      - {name: autor, data_type: varchar, description: "cliente, admin, ou sistema nos eventos reconstruídos."}
+      - {name: horas_antes_da_reserva, data_type: "decimal(10,2)", description: Horas entre o evento e o início da reserva.}
+      - {name: data_ingestao, data_type: date, description: Dia (UTC) da ingestão que trouxe o evento.}
+
+  - name: fct_ocupacao_horario
+    description: >
+      Uma linha por horário de atendimento em cada dia em que o restaurante abre, do primeiro dia com
+      reservas até a data de referência (snapshot periódico). Horários sem reserva aparecem com zero.
+    columns:
+      - {name: data, data_type: date, description: Chave, com horario., constraints: [{type: not_null}]}
+      - {name: horario, data_type: varchar, description: Chave, com data., constraints: [{type: not_null}]}
+      - {name: reservas_ativas, data_type: integer, description: Reservas não canceladas no horário.}
+      - {name: pessoas, data_type: integer, description: Soma de pessoas das reservas ativas.}
+      - {name: capacidade, data_type: integer, description: Capacidade do horário.}
+      - {name: taxa_de_ocupacao, data_type: "decimal(5,4)", description: "reservas_ativas / capacidade. Para somar períodos, use a fórmula de metricas.md."}

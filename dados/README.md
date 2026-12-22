@@ -1,9 +1,16 @@
 # Dados
 
-Duas partes, em Python:
+Três etapas, em Python:
 
 - **[Gerador](#dados-sintéticos):** dois anos de reservas fictícias no banco local.
 - **[Ingestão](#ingestão-incremental):** copia o que mudou no banco para arquivos Parquet, sem dados pessoais.
+- **[Transformação](#transformação-com-dbt):** monta o modelo dimensional com dbt e DuckDB, a partir do Parquet.
+
+```mermaid
+flowchart LR
+    api[(PostgreSQL da API)] -- ingerir --> lago[Parquet em dados/lago]
+    lago -- dbt build --> armazem[(DuckDB em dados/armazem)]
+```
 
 ## Dados sintéticos
 
@@ -116,6 +123,56 @@ lago/
 
 **Quem exclui a conta sai do lago.** Uma conta excluída some do banco com as reservas e os eventos, e nenhuma busca por data percebe isso. A cada execução, a ingestão compara os clientes do banco com os do lago, registra os ausentes em `exclusoes` e reescreve os arquivos sem as linhas deles, como pede a LGPD.
 
+## Transformação com dbt
+
+O dbt lê o Parquet do lago e cria, num arquivo DuckDB, as tabelas do [modelo dimensional](../docs/dados/README.md). O DuckDB roda dentro do processo, sem servidor, e lê Parquet direto: para este volume, não é preciso um banco analítico à parte.
+
+### Como rodar
+
+Depois da ingestão:
+
+```powershell
+cd transformacao
+dbt build --profiles-dir .      # cria tudo e roda os testes
+```
+
+O resultado fica em `dados/armazem/nobre.duckdb`, fora do Git. Para abrir: `duckdb ../armazem/nobre.duckdb`, ou `duckdb.connect()` no Python.
+
+| Variável ou opção                         | Padrão                       | O que faz                                    |
+| ----------------------------------------- | ---------------------------- | -------------------------------------------- |
+| `NOBRE_LAGO`                              | `../lago`                    | Onde está o Parquet                          |
+| `NOBRE_ARMAZEM`                           | `../armazem/nobre.duckdb`    | Onde criar as tabelas                        |
+| `--vars "data_de_referencia: 2026-12-01"` | Hoje, no fuso do restaurante | Último dia tratado como passado              |
+| `--full-refresh`                          | Desligado                    | Reconstrói também o fato incremental do zero |
+
+Com os dados sintéticos padrão, o `dbt build` leva cerca de 3 segundos, além do tempo de o dbt iniciar.
+
+### Camadas
+
+| Camada    | Modelos                                                       | O que faz                                                                                       |
+| --------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Fontes    | `lago.clientes`, `lago.reservas`, `lago.reservas_eventos`     | Os arquivos Parquet, lidos direto pelo DuckDB                                                   |
+| Staging   | `stg_clientes`, `stg_reservas`, `stg_reservas_eventos`        | Fica a versão mais recente de cada linha; nomes do modelo; dia e horário no fuso do restaurante |
+| Dimensões | `dim_data`, `dim_horario`, `dim_cliente`                      | Calendário, os 13 horários (do seed `horarios.csv`) e os clientes                               |
+| Fatos     | `fct_reservas`, `fct_eventos_reserva`, `fct_ocupacao_horario` | As tabelas do [dicionário](../docs/dados/dicionario.md)                                         |
+
+As colunas e os tipos das tabelas finais estão declarados em `models/marts/_marts.yml`, com contrato: se um modelo devolver outra coluna ou outro tipo, o build falha.
+
+**O fato de eventos é incremental.** Cada execução processa só os eventos das ingestões a partir da última já processada, pela partição `data_ingestao`. Um evento atrasado chega ao lago numa ingestão posterior, então também entra. Os demais modelos são reconstruídos a cada execução: são pequenos, e `foi_realizada` muda com a data de referência.
+
+**Quem exclui a conta sai também do DuckDB.** A ingestão apaga as linhas do lago, e as tabelas reconstruídas deixam de tê-las. No fato incremental, um `post_hook` apaga os eventos de clientes que não existem mais.
+
+### As perguntas de negócio
+
+Cada pergunta da D01 tem uma consulta em `transformacao/analyses`, em SQL simples sobre as tabelas finais:
+
+| Pergunta                                                        | Consulta                      |
+| --------------------------------------------------------------- | ----------------------------- |
+| Qual é a ocupação por dia e horário?                            | `pergunta_1_ocupacao.sql`     |
+| Qual é a taxa de cancelamento, e com que antecedência acontece? | `pergunta_2_cancelamento.sql` |
+| Com quantos dias de antecedência os clientes reservam?          | `pergunta_3_antecedencia.sql` |
+| Quantos clientes voltam?                                        | `pergunta_4_retorno.sql`      |
+
 ## Testes
 
 ```powershell
@@ -139,3 +196,11 @@ Os da ingestão, em bancos temporários com dados gerados:
 - uma falha no meio da gravação: nenhum arquivo pela metade, e a execução seguinte completa sem duplicar;
 - que nenhuma coluna e nenhum valor pessoal chega ao lago;
 - que a exclusão de uma conta remove as linhas dela de todas as tabelas.
+
+Os da transformação rodam o pipeline inteiro (gerar, carregar, ingerir e `dbt build`) e conferem:
+
+- que as tabelas finais têm exatamente as colunas do dicionário da D01, na mesma ordem, e nenhuma coluna pessoal;
+- que `fct_reservas` e `fct_eventos_reserva` batem com o banco, linha a linha, inclusive o dia no fuso do restaurante;
+- que a ocupação tem todos os horários de todos os dias de atendimento, com zero nos vazios, e soma as reservas ativas da origem;
+- que as quatro perguntas de negócio respondem;
+- depois de alterar o banco e rodar de novo: o fato de eventos não é reconstruído, recebe o evento novo sem duplicar, e quem excluiu a conta sai de todas as tabelas.

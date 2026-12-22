@@ -25,6 +25,11 @@ env/
 .pytest_cache/
 .ruff_cache/
 dados/lago/
+dados/armazem/
+dados/transformacao/target/
+dados/transformacao/logs/
+dados/transformacao/dbt_packages/
+dados/transformacao/.user.yml
 
 # === SISTEMA OPERACIONAL ===
 .DS_Store

@@ -1,0 +1,11 @@
+# Rode o dbt dentro desta pasta: os caminhos padrão são relativos a ela.
+nobre:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('NOBRE_ARMAZEM', '../armazem/nobre.duckdb') }}"
+      threads: 4
+      settings:
+        # Instantes ficam em UTC; as datas são convertidas para o fuso do restaurante nos modelos.
+        TimeZone: UTC
