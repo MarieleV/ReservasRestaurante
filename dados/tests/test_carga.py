@@ -1,19 +1,16 @@
 """A carga só aceita banco local, grava tudo ou nada e mantém o banco utilizável pela API."""
 
-import re
 from datetime import date
-from pathlib import Path
 
 import psycopg
 import pytest
+from banco import apagar, aplicar_migrations, recriar
 
 from gerador import carga
 from gerador.carga import BancoRecusado, carregar, exigir_banco_local
 from gerador.simulacao import Parametros, gerar
 
-SERVIDOR = "postgresql://nobre:nobre@127.0.0.1:5433"
 BANCO_DE_TESTE = "nobre_dados_teste"
-MIGRATIONS = Path(__file__).resolve().parents[2] / "back-end" / "migrations"
 
 
 class TestBancoLocal:
@@ -46,30 +43,13 @@ class TestBancoLocal:
             exigir_banco_local("postgresql://nobre:nobre@localhost:5433/nobre")
 
 
-def aplicar_migrations(url: str) -> None:
-    """Aplica a parte "Up" de cada migration do back-end, em ordem: o mesmo esquema que a API usa."""
-    with psycopg.connect(url, autocommit=True) as conexao:
-        for arquivo in sorted(MIGRATIONS.glob("*.sql")):
-            subida = re.search(r"-- Up Migration(.*?)-- Down Migration", arquivo.read_text("utf-8"), re.S)
-            assert subida, arquivo
-            conexao.execute(subida.group(1))
-
-
 @pytest.fixture(scope="module")
 def banco():
     """Um banco vazio, recriado para estes testes e apagado no fim."""
-    try:
-        administracao = psycopg.connect(f"{SERVIDOR}/nobre", autocommit=True, connect_timeout=3)
-    except psycopg.OperationalError:
-        pytest.skip('PostgreSQL indisponível. Rode "docker compose up -d --wait" na raiz do repositório.')
-    with administracao:
-        administracao.execute(f"DROP DATABASE IF EXISTS {BANCO_DE_TESTE} WITH (FORCE)")
-        administracao.execute(f"CREATE DATABASE {BANCO_DE_TESTE}")
-    url = f"{SERVIDOR}/{BANCO_DE_TESTE}"
+    url = recriar(BANCO_DE_TESTE)
     aplicar_migrations(url)
     yield url
-    with psycopg.connect(f"{SERVIDOR}/nobre", autocommit=True) as administracao:
-        administracao.execute(f"DROP DATABASE IF EXISTS {BANCO_DE_TESTE} WITH (FORCE)")
+    apagar(BANCO_DE_TESTE)
 
 
 @pytest.fixture(scope="module")
