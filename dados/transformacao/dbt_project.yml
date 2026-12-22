@@ -7,6 +7,7 @@ model-paths: ["models"]
 seed-paths: ["seeds"]
 macro-paths: ["macros"]
 analysis-paths: ["analyses"]
+test-paths: ["tests"]
 clean-targets: ["target", "logs"]
 
 flags:
@@ -14,17 +15,27 @@ flags:
   send_anonymous_usage_stats: false
 
 vars:
-  # Último dia tratado como passado. Vazio: hoje, no fuso do restaurante.
+  # Último dia tratado como passado. Vazio: o dia da última ingestão, no fuso do restaurante.
   data_de_referencia: null
+  # Quantas horas sem uma ingestão bem-sucedida o pipeline aceita antes de falhar.
+  horas_sem_ingestao_aceitas: 26
 
 models:
   nobre:
     staging:
       +materialized: view
+    intermediate:
+      +materialized: view
     marts:
       +materialized: table
       +contract:
         enforced: true
+
+data_tests:
+  nobre:
+    # Cada teste que falha grava as linhas que violam a regra em main_falhas.<nome do teste>.
+    +store_failures: true
+    +schema: falhas
 
 seeds:
   nobre:
