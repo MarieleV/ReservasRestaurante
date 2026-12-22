@@ -102,19 +102,20 @@ Uma linha por horário de atendimento em cada dia em que o restaurante abre, do 
 | `capacidade`       | `INTEGER`      | Capacidade do horário                                                                                                                   | `dim_horario.capacidade`           |
 | `taxa_de_ocupacao` | `DECIMAL(5,4)` | `reservas_ativas / capacidade`, para consulta rápida. Para somar períodos, use a fórmula de [metricas.md](metricas.md#taxa-de-ocupação) | Calculada                          |
 
-## Testes previstos
+## Testes de qualidade
 
-Ponto de partida para os testes de qualidade da D05.
+Todos rodam no `dbt build`. Os do staging barram as tabelas finais quando falham; veja [Qualidade dos dados](../../dados/README.md#qualidade-dos-dados).
 
-| Tabela                 | Teste                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------------------------------- |
-| Todas                  | Chaves únicas e não vazias                                                                      |
-| `fct_reservas`         | `cliente_chave`, `data_reserva` e `horario` existem nas dimensões                               |
-| `fct_reservas`         | `status_atual` é um dos três valores; `numero_pessoas` vai de 1 a 20                            |
-| `fct_reservas`         | Nenhuma reserva em dia em que o restaurante não abre                                            |
-| `fct_reservas`         | `cancelada_em` preenchida se, e somente se, a reserva foi cancelada e o histórico está completo |
-| `fct_eventos_reserva`  | O último evento de cada reserva tem o mesmo status de `fct_reservas.status_atual`               |
-| `fct_ocupacao_horario` | `reservas_ativas` nunca passa de `capacidade`                                                   |
-| `fct_ocupacao_horario` | Linhas = dias em que o restaurante abre × 13 horários                                           |
-| Origem e destino       | Mesma quantidade de reservas na API e em `fct_reservas`                                         |
-| Todas                  | Nenhuma coluna com nome, CPF, e-mail, telefone ou observações                                   |
+| Tabela                 | Teste                                                                                           | Onde                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Todas                  | Chaves únicas e não vazias                                                                      | `unique` e `not_null`, no staging e nas finais                                   |
+| `fct_reservas`         | `cliente_chave`, `data_reserva` e `horario` existem nas dimensões                               | `relationships`, nas finais                                                      |
+| `fct_reservas`         | `status_atual` é um dos três valores; `numero_pessoas` vai de 1 a 20                            | `status_da_reserva_valido` e `numero_de_pessoas_entre_1_e_20`, no staging        |
+| `fct_reservas`         | Nenhuma reserva em dia em que o restaurante não abre                                            | `reservas_somente_em_dias_de_atendimento`, no staging                            |
+| `fct_reservas`         | `cancelada_em` preenchida se, e somente se, a reserva foi cancelada e o histórico está completo | `cancelamento_datado_somente_se_cancelada`                                       |
+| `fct_eventos_reserva`  | O último evento de cada reserva tem o mesmo status de `fct_reservas.status_atual`               | `ultimo_evento_igual_ao_status_atual`                                            |
+| `fct_ocupacao_horario` | `reservas_ativas` nunca passa de `capacidade`                                                   | `horario_nao_passa_da_capacidade`, no staging, e `ocupacao_de_ate_100_por_cento` |
+| `fct_ocupacao_horario` | Linhas = dias em que o restaurante abre × 13 horários                                           | `ocupacao_tem_todos_os_horarios` e `um_registro_por_dia_e_horario`               |
+| Origem e destino       | Mesma quantidade de reservas na API e em `fct_reservas`                                         | `quantidades_iguais_a_origem`, no staging, e `reservas_finais_iguais_a_origem`   |
+| Todas                  | Nenhuma coluna com nome, CPF, e-mail, telefone ou observações                                   | `sem_colunas_pessoais`                                                           |
+| Ingestão               | A última ingestão bem-sucedida tem no máximo 26 horas                                           | `ingestao_recente`, no staging                                                   |

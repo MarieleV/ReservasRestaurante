@@ -14,6 +14,8 @@
 }}
 -- O post_hook apaga os eventos de quem excluiu a conta: a ingestão já os removeu do lago.
 -- depends_on: {{ ref('stg_clientes') }}
+-- Como as demais tabelas finais, passa por int_carga: só é construída se todas as regras do staging passarem.
+-- depends_on: {{ ref('int_carga') }}
 
 select
     e.evento_id,

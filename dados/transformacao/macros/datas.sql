@@ -7,13 +7,12 @@
     strftime(timezone('America/Sao_Paulo', {{ instante }}), '%H:%M')
 {%- endmacro %}
 
-{# Último dia tratado como passado: a variável data_de_referencia, ou hoje no fuso do restaurante. #}
+{#
+    Último dia tratado como passado: a variável data_de_referencia, ou o dia da última ingestão
+    bem-sucedida no fuso do restaurante. Vem de int_carga, o modelo por onde todas as tabelas finais passam.
+#}
 {% macro data_de_referencia() -%}
-    {%- if var('data_de_referencia') -%}
-        date '{{ var("data_de_referencia") }}'
-    {%- else -%}
-        {{ dia_local('current_timestamp') }}
-    {%- endif -%}
+    (select data_de_referencia from {{ ref('int_carga') }})
 {%- endmacro %}
 
 {% macro horas_entre(inicio, fim) -%}

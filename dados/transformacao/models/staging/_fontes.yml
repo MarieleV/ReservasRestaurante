@@ -16,3 +16,17 @@ sources:
         description: Uma linha por versão de cada reserva, sem observações.
       - name: reservas_eventos
         description: Uma linha por criação ou mudança de status. Só recebe linhas novas.
+
+  - name: controle
+    description: Registro das execuções da ingestão, uma linha JSON por execução.
+    config:
+      meta:
+        # O dbt-duckdb preenche {name} com str.format: as chaves da lista de colunas vão dobradas,
+        # e o Jinja, que também usa chaves duplas, as escreve como texto.
+        external_location: >-
+          read_json('{{ env_var('NOBRE_LAGO', '../lago') }}/_controle/{name}.jsonl', format = 'newline_delimited',
+          columns = {{ '{{' }}execucao: 'VARCHAR', inicio: 'TIMESTAMPTZ', status: 'VARCHAR',
+          na_origem: 'STRUCT(clientes BIGINT, reservas BIGINT, reservas_eventos BIGINT)'{{ '}}' }})
+    tables:
+      - name: execucoes
+        description: Quando cada ingestão rodou, se deu certo e quantas linhas a origem tinha.
