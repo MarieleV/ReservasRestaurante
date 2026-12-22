@@ -45,6 +45,7 @@ Regras aplicadas pela interface:
 | **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS e React Router |
 | **Back-end**       | Node.js, Express 5, TypeScript, Zod e Pino              |
 | **Banco de dados** | PostgreSQL 17, com migrations em SQL (node-pg-migrate)  |
+| **Dados**          | Python, psycopg (carga com COPY), pytest e Ruff         |
 | **Autenticação**   | JWT em cookie HttpOnly e bcrypt, na API                 |
 | **Testes**         | Vitest, Testing Library e Supertest                     |
 | **Qualidade**      | ESLint, Prettier, GitHub Actions e Dependabot           |
@@ -107,7 +108,11 @@ A API responde em `http://localhost:3000/api`, com a documentação interativa e
 
 Rode `npm run check` em `front-end` ou `back-end`. São as mesmas verificações do CI. Os testes do back-end usam um PostgreSQL real, então o banco precisa estar no ar.
 
-Todos os comandos estão nos guias do [front-end](front-end/README.md) e do [back-end](back-end/README.md).
+### Dados sintéticos
+
+Para ter dois anos de reservas fictícias no banco local, siga o guia de [dados](dados/README.md).
+
+Todos os comandos estão nos guias do [front-end](front-end/README.md), do [back-end](back-end/README.md) e de [dados](dados/README.md).
 
 ## Arquitetura
 
@@ -136,7 +141,10 @@ flowchart LR
 │   │   ├── app.ts          # Rotas
 │   │   └── server.ts       # Inicialização
 │   └── test/               # Testes da API com banco real
-├── docs/adr/               # Decisões técnicas
+├── dados/                  # Gerador de dados sintéticos, em Python
+├── docs/
+│   ├── adr/                # Decisões técnicas
+│   └── dados/              # Modelo dimensional, métricas e dicionário
 ├── front-end/
 │   └── src/
 │       ├── modules/        # admin, auth, client e reservation
