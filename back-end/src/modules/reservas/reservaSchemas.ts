@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginacaoSchema } from '../../validation/paginacao.ts';
 import { MAXIMO_PESSOAS } from './reservaRegras.ts';
 import { STATUS_RESERVA } from './reservaRepository.ts';
 
@@ -24,6 +25,10 @@ const observacoes = z
   .transform((texto) => texto || null)
   .nullable();
 
+/** Um dia do calendário do restaurante. */
+const dia = z.iso.date('Informe a data no formato 2027-03-03.');
+const status = z.enum(STATUS_RESERVA, `Use um destes valores: ${STATUS_RESERVA.join(', ')}.`);
+
 export const novaReservaSchema = z.object({ numeroPessoas, dataHora, observacoes: observacoes.default(null) });
 
 export const alteracaoReservaSchema = z
@@ -31,12 +36,17 @@ export const alteracaoReservaSchema = z
     numeroPessoas,
     dataHora,
     observacoes,
-    status: z.enum(STATUS_RESERVA, `Use um destes valores: ${STATUS_RESERVA.join(', ')}.`),
+    status,
   })
   .partial()
   .refine((dados) => Object.values(dados).some((valor) => valor !== undefined), {
     error: 'Informe ao menos um campo para atualizar.',
   });
 
+export const filtroReservasSchema = paginacaoSchema.extend({ data: dia.optional(), status: status.optional() });
+
+export const disponibilidadeSchema = z.object({ data: dia });
+
 export type DadosNovaReserva = z.infer<typeof novaReservaSchema>;
 export type DadosAlteracaoReserva = z.infer<typeof alteracaoReservaSchema>;
+export type FiltroReservas = z.infer<typeof filtroReservasSchema>;

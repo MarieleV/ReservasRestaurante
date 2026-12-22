@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { paginacaoSchema } from '../../validation/paginacao.ts';
 import { parametroId, validar } from '../../validation/validar.ts';
 import { novoClienteSchema } from './clienteSchemas.ts';
 import * as clienteService from './clienteService.ts';
@@ -8,8 +9,8 @@ export const criar: RequestHandler = async (req, res) => {
   res.status(201).json({ id });
 };
 
-export const listar: RequestHandler = async (_req, res) => {
-  res.json(await clienteService.listar());
+export const listar: RequestHandler = async (req, res) => {
+  res.json(await clienteService.listar(validar(paginacaoSchema, req.query)));
 };
 
 export const excluir: RequestHandler = async (req, res) => {

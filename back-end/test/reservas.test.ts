@@ -27,7 +27,7 @@ describe('criar reserva', () => {
   it('começa pendente e aparece na lista', async () => {
     const { body } = await reservar().expect(201);
     const lista = await api.get('/api/reservas').set(auth).expect(200);
-    expect(lista.body).toEqual([
+    expect(lista.body.itens).toEqual([
       {
         id: body.id,
         numeroPessoas: 4,
@@ -76,7 +76,7 @@ describe('atualizar e excluir', () => {
     const { body } = await reservar().expect(201);
     await api.put(`/api/reservas/${body.id}`).set(auth).send({ numeroPessoas: 6 }).expect(204);
     const lista = await api.get('/api/reservas').set(auth);
-    expect(lista.body[0]).toMatchObject({ numeroPessoas: 6, status: 'pendente' });
+    expect(lista.body.itens[0]).toMatchObject({ numeroPessoas: 6, status: 'pendente' });
   });
 
   it('aplica as regras de data também na edição', async () => {
@@ -97,7 +97,7 @@ describe('atualizar e excluir', () => {
   it('guarda, mantém e apaga as observações', async () => {
     const { body } = await reservar({ observacoes: ' Aniversário ' }).expect(201);
     const alterar = (dados: object) => api.put(`/api/reservas/${body.id}`).set(auth).send(dados).expect(204);
-    const observacoes = async () => (await api.get('/api/reservas').set(auth)).body[0].observacoes;
+    const observacoes = async () => (await api.get('/api/reservas').set(auth)).body.itens[0].observacoes;
     await alterar({ numeroPessoas: 5 });
     expect(await observacoes()).toBe('Aniversário');
     await alterar({ observacoes: '' });
