@@ -1,0 +1,38 @@
+name: nobre
+version: "1.0.0"
+config-version: 2
+profile: nobre
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+clean-targets: ["target", "logs"]
+
+flags:
+  # O dbt envia estatísticas de uso anônimas por padrão. Aqui, não.
+  send_anonymous_usage_stats: false
+
+vars:
+  # Último dia tratado como passado. Vazio: hoje, no fuso do restaurante.
+  data_de_referencia: null
+
+models:
+  nobre:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+      +contract:
+        enforced: true
+
+seeds:
+  nobre:
+    horarios:
+      +column_types:
+        horario: varchar
+        hora: integer
+        minuto: integer
+        turno: varchar
+        ordem: integer
+        capacidade: integer

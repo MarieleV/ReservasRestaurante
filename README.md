@@ -45,7 +45,7 @@ Regras aplicadas pela interface:
 | **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS e React Router |
 | **Back-end**       | Node.js, Express 5, TypeScript, Zod e Pino              |
 | **Banco de dados** | PostgreSQL 17, com migrations em SQL (node-pg-migrate)  |
-| **Dados**          | Python, psycopg (carga com COPY), pytest e Ruff         |
+| **Dados**          | Python, Parquet (PyArrow), dbt, DuckDB, pytest e Ruff   |
 | **Autenticação**   | JWT em cookie HttpOnly e bcrypt, na API                 |
 | **Testes**         | Vitest, Testing Library e Supertest                     |
 | **Qualidade**      | ESLint, Prettier, GitHub Actions e Dependabot           |
@@ -141,7 +141,7 @@ flowchart LR
 │   │   ├── app.ts          # Rotas
 │   │   └── server.ts       # Inicialização
 │   └── test/               # Testes da API com banco real
-├── dados/                  # Dados sintéticos e ingestão para Parquet, em Python
+├── dados/                  # Dados sintéticos, ingestão para Parquet e modelos dbt
 ├── docs/
 │   ├── adr/                # Decisões técnicas
 │   └── dados/              # Modelo dimensional, métricas e dicionário

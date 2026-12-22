@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: stg_clientes
+    description: A versão mais recente de cada cliente.
+    columns:
+      - name: cliente_chave
+        description: Pseudônimo do cliente, HMAC-SHA256 do id calculado na ingestão.
+        data_tests: [unique, not_null]
+      - name: criado_em
+        description: Quando o cliente se cadastrou, em UTC.
+      - name: atualizado_em
+        description: Última alteração na origem, em UTC.
+
+  - name: stg_reservas
+    description: A versão mais recente de cada reserva, com o dia e o horário no fuso do restaurante.
+    columns:
+      - name: reserva_id
+        description: Id da reserva na API.
+        data_tests: [unique, not_null]
+      - name: cliente_chave
+        description: Quem reservou.
+      - name: numero_pessoas
+        description: De 1 a 20.
+      - name: inicio_reserva
+        description: Instante da reserva, em UTC.
+      - name: data_reserva
+        description: Dia da reserva em America/Sao_Paulo.
+      - name: horario
+        description: Horário da reserva em America/Sao_Paulo, como 19:30.
+      - name: status
+        description: pendente, confirmada ou cancelada.
+      - name: criado_em
+        description: Quando a reserva foi feita, em UTC.
+      - name: data_criacao
+        description: Dia em que a reserva foi feita, em America/Sao_Paulo.
+      - name: atualizado_em
+        description: Última alteração na origem, em UTC.
+
+  - name: stg_reservas_eventos
+    description: Um evento de status por id, sem repetições.
+    columns:
+      - name: evento_id
+        description: Id do evento na API.
+        data_tests: [unique, not_null]
+      - name: reserva_id
+        description: A reserva.
+      - name: cliente_chave
+        description: O cliente da reserva.
+      - name: status_anterior
+        description: Vazio na criação.
+      - name: status_novo
+        description: pendente, confirmada ou cancelada.
+      - name: autor
+        description: cliente, admin, ou sistema nos eventos reconstruídos.
+      - name: ocorrido_em
+        description: Quando aconteceu, em UTC.
+      - name: data_evento
+        description: Dia em que aconteceu, em America/Sao_Paulo.
+      - name: data_ingestao
+        description: Dia (UTC) da ingestão que trouxe o evento. Guia o processamento incremental.
