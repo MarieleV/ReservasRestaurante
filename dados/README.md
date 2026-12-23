@@ -6,6 +6,7 @@ Em Python:
 - **[Ingestão](#ingestão-incremental):** copia o que mudou no banco para arquivos Parquet, sem dados pessoais.
 - **[Transformação](#transformação-com-dbt):** monta o modelo dimensional com dbt e DuckDB, a partir do Parquet, e testa a qualidade dos dados.
 - **[Orquestração](#orquestração-com-airflow):** o Airflow roda tudo isso todo dia, com novas tentativas e aviso de falha.
+- **[Painel](#painel-de-indicadores):** ocupação, cancelamentos, antecedência e recorrência, em Streamlit, com [três conclusões](#três-conclusões).
 
 ```mermaid
 flowchart LR
@@ -208,6 +209,17 @@ Cada pergunta da D01 tem uma consulta em `transformacao/analyses`, em SQL simple
 | Com quantos dias de antecedência os clientes reservam?          | `pergunta_3_antecedencia.sql` |
 | Quantos clientes voltam?                                        | `pergunta_4_retorno.sql`      |
 
+### Documentação e linhagem
+
+A documentação do dbt fica publicada em [marielev.github.io/ReservasRestaurante/](https://marielev.github.io/ReservasRestaurante/). Ela mostra cada modelo e coluna com a descrição, os testes de cada um e o grafo de linhagem, das fontes Parquet às tabelas finais.
+
+O workflow [Dados](../.github/workflows/dados.yml) a gera e publica a cada push na `main`, a partir da amostra do CI. Para ver localmente, depois do `dbt build`:
+
+```powershell
+dbt docs generate --profiles-dir .
+dbt docs serve --profiles-dir . --port 8081   # a 8080 é a do Airflow
+```
+
 ## Orquestração com Airflow
 
 A DAG `pipeline_dados` roda todo dia às 4:00, no fuso do restaurante, em três tarefas:
@@ -272,6 +284,39 @@ Na interface, use **Trigger** com os mesmos parâmetros. Sem o Airflow: `ingerir
 
 A ingestão relê da origem as linhas alteradas nesses dias e grava só as versões que ainda não estão no lago. A marca d'água não muda, então a execução diária seguinte continua de onde parou. Depois, as tabelas são reconstruídas. **Reprocessar o mesmo período de novo não grava nada:** o lago e as tabelas ficam iguais.
 
+## Painel de indicadores
+
+![Topo do painel: filtros de período e horários, cinco indicadores e o mapa de calor da ocupação por dia e horário](../docs/dados/painel.png)
+
+O painel responde às [quatro perguntas de negócio](../docs/dados/README.md#perguntas-de-negócio) com as fórmulas de [metricas.md](../docs/dados/metricas.md). Ele lê o armazém DuckDB que o dbt constrói, somente leitura e somente as tabelas finais. Para rodar, depois do `dbt build`:
+
+```powershell
+pip install -e ".[painel]"
+streamlit run src/painel/app.py      # abre em http://localhost:8501
+```
+
+O armazém padrão é `armazem/nobre.duckdb`; outro, com `NOBRE_ARMAZEM`. Com o painel aberto, um `dbt build` pode rodar normalmente: o painel abre o arquivo a cada interação e o fecha em seguida.
+
+| Seção                   | O que mostra                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| Indicadores             | Ocupação, cancelamento, medianas das duas antecedências e retorno em 90 dias |
+| Ocupação                | Mapa de calor por dia da semana e horário, e a evolução mês a mês            |
+| Cancelamentos           | Quem cancelou e quanto tempo antes do horário, por faixa                     |
+| Antecedência da reserva | Com quantos dias de antecedência os clientes reservam, por faixa             |
+| Recorrência             | Quantos clientes voltaram em até 90 dias, por mês da primeira visita         |
+
+Os filtros são o período, pelo dia da reserva, e os horários. O padrão são os últimos 12 meses até a data de referência, com todos os horários. Cada gráfico tem os dados em tabela, em **Ver os dados**.
+
+As consultas ficam em `src/painel/indicadores.py`, sem depender do Streamlit; `src/painel/app.py` só monta a tela.
+
+### Três conclusões
+
+**Os dados são sintéticos.** Os padrões abaixo vêm das premissas do [gerador](#dados-sintéticos), não de um restaurante real. O que eles mostram é que o pipeline recupera esses padrões, e que decisão cada um apoiaria num restaurante de verdade. Os números são do histórico padrão: semente 42, 24 meses até 23/12/2026.
+
+1. **A sexta e os horários de pico enchem; a segunda e as pontas dos turnos ficam vazias.** A ocupação é de 63% na sexta e de 31% na segunda. Os horários de 12:30, 13:00, 20:00 e 20:30 ficam com 66% e, na sexta, lotam em 45% das vezes. Os de 14:30 e 22:00 ficam com 16%. Antes de pensar em mais mesas, vale levar clientes para a segunda e para as pontas dos turnos.
+2. **Metade dos cancelamentos chega com menos de um dia de aviso.** São canceladas 10,4% das reservas, 85% delas pelo cliente. Desses cancelamentos, 52% acontecem a menos de 24 horas do horário, e 5% depois dele. Uma confirmação pedida na véspera e uma lista de espera nos horários de pico, onde uma mesa liberada em cima da hora ainda encontra cliente, atacariam isso.
+3. **Cerca de 1 em cada 5 clientes novos volta em 90 dias, e a média do histórico inteiro engana.** Nas coortes de 2026, 18,6% dos 7.378 clientes voltaram. No histórico inteiro, a taxa sobe para 30%, porque as três primeiras coortes passam de 60%: quando a observação começa, os primeiros a aparecer são os clientes frequentes, que já vinham antes. Por isso o painel mostra o retorno por coorte.
+
 ## Testes
 
 ```powershell
@@ -322,6 +367,14 @@ Os da orquestração rodam as etapas da DAG sem o Airflow e conferem:
 - que um erro técnico, como o lago inexistente, ganha;
 - que reprocessar o período recupera a reserva perdida e faz a validação voltar a passar;
 - o aviso no webhook, no log, e com o webhook fora do ar.
+
+Os do painel constroem o armazém e copiam dele, para outro arquivo, somente as tabelas que o painel declara ler. Contra essa cópia, conferem:
+
+- que cada indicador dá o mesmo número que a consulta de referência da [metricas.md](../docs/dados/metricas.md), lida do próprio arquivo;
+- que toda métrica com consulta na documentação é conferida;
+- as faixas de antecedência, contadas uma a uma em Python com os limites da documentação;
+- os filtros de período e de horário, e um período sem dados;
+- que o painel abre sem erro, recalcula com um horário só e explica o que fazer sem horário ou sem armazém.
 
 `tests/test_dag.py` confere a configuração da DAG (ordem das tarefas, novas tentativas, tempos limite, aviso, agenda). Precisa do Airflow, então roda no contêiner e fica pulado no Windows:
 

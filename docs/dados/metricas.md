@@ -5,8 +5,9 @@ Cada métrica tem uma fórmula, um período e uma consulta de referência sobre 
 ## Convenções
 
 - **Período:** salvo indicação, o filtro de período usa `data_reserva`, o dia em que a reserva acontece, e não o dia em que foi feita.
-- **Data de referência:** o dia da última ingestão bem-sucedida, no fuso do restaurante. Pode ser fixada com a variável `data_de_referencia` do dbt. Reservas depois dela ainda não aconteceram.
+- **Data de referência:** o dia da última ingestão bem-sucedida, no fuso do restaurante. Pode ser fixada com a variável `data_de_referencia` do dbt. Reservas depois dela ainda não aconteceram. Nas tabelas finais, é o último dia com `dim_data.dia_passado`.
 - **Reserva realizada:** não cancelada e com `data_reserva` até a data de referência. O sistema não registra comparecimento, então esta é a melhor aproximação.
+- **Filtros do painel:** o período, pelo `data_reserva`, e os horários. Na taxa de retorno, o filtro de horário não se aplica, porque o cliente não tem horário, e o período escolhe as coortes pelo `data_primeira_reserva`.
 - **Proporções:** soma do numerador dividida pela soma do denominador. A média de proporções de cada dia daria o mesmo peso a um dia vazio e a um dia cheio.
 
 ## Taxa de ocupação

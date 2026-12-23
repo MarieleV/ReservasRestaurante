@@ -104,6 +104,16 @@ class TestBateComAOrigem:
         assert realizadas == 0
         assert pipeline.armazem_sql("SELECT count(*) > 0 FROM fct_reservas WHERE foi_realizada") == [(True,)]
 
+    def test_dia_passado_ate_a_data_de_referencia(self, pipeline):
+        # A referência é o dia da última ingestão, que acabou de rodar.
+        assert pipeline.armazem_sql(
+            """SELECT max(data) FILTER (WHERE dia_passado), min(data) FILTER (WHERE NOT dia_passado)
+               FROM dim_data"""
+        ) == pipeline.armazem_sql(
+            """SELECT timezone('America/Sao_Paulo', current_timestamp)::date,
+                      timezone('America/Sao_Paulo', current_timestamp)::date + 1"""
+        )
+
     def test_antecedencias_nunca_negativas(self, pipeline):
         # A API não aceita reserva no passado: toda reserva é criada antes do horário dela.
         assert pipeline.armazem_sql("SELECT min(dias_de_antecedencia) >= 0 FROM fct_reservas") == [(True,)]
