@@ -305,6 +305,15 @@ class TestRegistro:
         assert segunda["tabelas"]["reservas"]["gravadas"] == 0
         assert primeira["duracao_s"] > 0
 
+    def test_registra_quantas_linhas_a_origem_tinha(self, banco, lago, pseudonimo):
+        ingerir(banco, lago, pseudonimo)
+        alterar(banco, "DELETE FROM usuarios WHERE id = (SELECT usuario_id FROM clientes ORDER BY id LIMIT 1)")
+        ingerir(banco, lago, pseudonimo)
+
+        for tabela in ("clientes", "reservas", "reservas_eventos"):
+            (total,) = no_banco(banco, f"SELECT count(*) FROM {tabela}")[0]
+            assert lago.execucoes()[-1]["na_origem"][tabela] == total, tabela
+
     def test_arquivos_particionados_pela_data_da_ingestao(self, banco, lago, pseudonimo):
         resultado = ingerir(banco, lago, pseudonimo)
 

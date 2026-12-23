@@ -1,0 +1,136 @@
+version: 2
+
+models:
+  - name: stg_clientes
+    description: A versão mais recente de cada cliente.
+    columns:
+      - name: cliente_chave
+        description: Pseudônimo do cliente, HMAC-SHA256 do id calculado na ingestão.
+        data_tests: [unique, not_null]
+      - name: criado_em
+        description: Quando o cliente se cadastrou, em UTC.
+      - name: atualizado_em
+        description: Última alteração na origem, em UTC.
+
+  - name: stg_reservas
+    description: A versão mais recente de cada reserva, com o dia e o horário no fuso do restaurante.
+    data_tests:
+      - nao_passa_da_capacidade:
+          name: horario_nao_passa_da_capacidade
+          arguments: {horarios: ref('horarios')}
+      - uma_ativa_por_cliente_por_dia:
+          name: uma_reserva_ativa_por_cliente_por_dia
+    columns:
+      - name: reserva_id
+        description: Id da reserva na API.
+        data_tests: [unique, not_null]
+      - name: cliente_chave
+        description: Quem reservou.
+        data_tests:
+          - not_null
+          - relationships:
+              name: reserva_de_cliente_existente
+              arguments: {to: ref('stg_clientes'), field: cliente_chave}
+      - name: numero_pessoas
+        description: De 1 a 20.
+        data_tests:
+          - entre:
+              name: numero_de_pessoas_entre_1_e_20
+              arguments: {minimo: 1, maximo: 20}
+      - name: inicio_reserva
+        description: Instante da reserva, em UTC.
+        data_tests: [not_null]
+      - name: data_reserva
+        description: Dia da reserva em America/Sao_Paulo.
+        data_tests:
+          - not_null
+          - somente_dias_de_atendimento:
+              name: reservas_somente_em_dias_de_atendimento
+      - name: horario
+        description: Horário da reserva em America/Sao_Paulo, como 19:30.
+        data_tests:
+          - relationships:
+              name: reserva_em_horario_de_atendimento
+              arguments: {to: ref('horarios'), field: horario}
+      - name: status
+        description: pendente, confirmada ou cancelada.
+        data_tests:
+          - accepted_values:
+              name: status_da_reserva_valido
+              arguments: {values: [pendente, confirmada, cancelada]}
+      - name: criado_em
+        description: Quando a reserva foi feita, em UTC.
+        data_tests: [not_null]
+      - name: data_criacao
+        description: Dia em que a reserva foi feita, em America/Sao_Paulo.
+      - name: atualizado_em
+        description: Última alteração na origem, em UTC.
+
+  - name: stg_reservas_eventos
+    description: Um evento de status por id, sem repetições.
+    columns:
+      - name: evento_id
+        description: Id do evento na API.
+        data_tests: [unique, not_null]
+      - name: reserva_id
+        description: A reserva.
+        data_tests:
+          - relationships:
+              name: evento_de_reserva_existente
+              arguments: {to: ref('stg_reservas'), field: reserva_id}
+      - name: cliente_chave
+        description: O cliente da reserva.
+        data_tests: [not_null]
+      - name: status_anterior
+        description: Vazio na criação.
+        data_tests:
+          - accepted_values:
+              name: status_anterior_do_evento_valido
+              arguments: {values: [pendente, confirmada, cancelada]}
+      - name: status_novo
+        description: pendente, confirmada ou cancelada.
+        data_tests:
+          - not_null
+          - accepted_values:
+              name: status_novo_do_evento_valido
+              arguments: {values: [pendente, confirmada, cancelada]}
+      - name: autor
+        description: cliente, admin, ou sistema nos eventos reconstruídos.
+        data_tests:
+          - accepted_values:
+              name: autor_do_evento_valido
+              arguments: {values: [cliente, admin, sistema]}
+      - name: ocorrido_em
+        description: Quando aconteceu, em UTC.
+        data_tests: [not_null]
+      - name: data_evento
+        description: Dia em que aconteceu, em America/Sao_Paulo.
+      - name: data_ingestao
+        description: Dia (UTC) da ingestão que trouxe o evento. Guia o processamento incremental.
+
+  - name: stg_ingestoes
+    description: As ingestões que terminaram bem, com quantas linhas a origem tinha em cada uma.
+    data_tests:
+      - quantidades_iguais_a_origem:
+          name: quantidades_iguais_a_origem
+          arguments:
+            clientes: ref('stg_clientes')
+            reservas: ref('stg_reservas')
+            eventos: ref('stg_reservas_eventos')
+      - ingestao_recente:
+          name: ingestao_recente
+          arguments: {horas_aceitas: "{{ var('horas_sem_ingestao_aceitas') }}"}
+    columns:
+      - name: execucao
+        description: Id da execução da ingestão.
+        data_tests: [unique, not_null]
+      - name: inicio
+        description: Quando a execução começou, em UTC.
+      - name: clientes_na_origem
+        description: Clientes no banco no instante da leitura.
+      - name: reservas_na_origem
+        description: Reservas no banco no instante da leitura.
+      - name: eventos_na_origem
+        description: Eventos de status no banco no instante da leitura.
+      - name: mais_recente
+        description: Verdadeiro só na última ingestão bem-sucedida.

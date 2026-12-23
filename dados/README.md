@@ -1,9 +1,16 @@
 # Dados
 
-Duas partes, em Python:
+Três etapas, em Python:
 
 - **[Gerador](#dados-sintéticos):** dois anos de reservas fictícias no banco local.
 - **[Ingestão](#ingestão-incremental):** copia o que mudou no banco para arquivos Parquet, sem dados pessoais.
+- **[Transformação](#transformação-com-dbt):** monta o modelo dimensional com dbt e DuckDB, a partir do Parquet.
+
+```mermaid
+flowchart LR
+    api[(PostgreSQL da API)] -- ingerir --> lago[Parquet em dados/lago]
+    lago -- dbt build --> armazem[(DuckDB em dados/armazem)]
+```
 
 ## Dados sintéticos
 
@@ -116,6 +123,89 @@ lago/
 
 **Quem exclui a conta sai do lago.** Uma conta excluída some do banco com as reservas e os eventos, e nenhuma busca por data percebe isso. A cada execução, a ingestão compara os clientes do banco com os do lago, registra os ausentes em `exclusoes` e reescreve os arquivos sem as linhas deles, como pede a LGPD.
 
+## Transformação com dbt
+
+O dbt lê o Parquet do lago e cria, num arquivo DuckDB, as tabelas do [modelo dimensional](../docs/dados/README.md). O DuckDB roda dentro do processo, sem servidor, e lê Parquet direto: para este volume, não é preciso um banco analítico à parte.
+
+### Como rodar
+
+Depois da ingestão:
+
+```powershell
+cd transformacao
+dbt build --profiles-dir .      # cria tudo e roda os testes
+```
+
+O resultado fica em `dados/armazem/nobre.duckdb`, fora do Git. Para abrir: `duckdb ../armazem/nobre.duckdb`, ou `duckdb.connect()` no Python.
+
+| Variável ou opção                         | Padrão                                           | O que faz                                                                |
+| ----------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| `NOBRE_LAGO`                              | `../lago`                                        | Onde está o Parquet                                                      |
+| `NOBRE_ARMAZEM`                           | `../armazem/nobre.duckdb`                        | Onde criar as tabelas                                                    |
+| `--vars "data_de_referencia: 2026-12-01"` | O dia da última ingestão, no fuso do restaurante | Último dia tratado como passado                                          |
+| `--vars "horas_sem_ingestao_aceitas: 48"` | 26                                               | Há quanto tempo a última ingestão pode ter sido, antes de o build falhar |
+| `--full-refresh`                          | Desligado                                        | Reconstrói também o fato incremental do zero                             |
+
+Com os dados sintéticos padrão, o `dbt build` leva cerca de 5 segundos, com os 49 testes, além do tempo de o dbt iniciar.
+
+### Camadas
+
+| Camada        | Modelos                                                                         | O que faz                                                                                       |
+| ------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Fontes        | `lago.clientes`, `lago.reservas`, `lago.reservas_eventos`, `controle.execucoes` | Os arquivos Parquet e o registro das ingestões, lidos direto pelo DuckDB                        |
+| Staging       | `stg_clientes`, `stg_reservas`, `stg_reservas_eventos`, `stg_ingestoes`         | Fica a versão mais recente de cada linha; nomes do modelo; dia e horário no fuso do restaurante |
+| Intermediária | `int_carga`                                                                     | A carga que alimenta as tabelas finais e a data de referência. Todas as finais passam por aqui  |
+| Dimensões     | `dim_data`, `dim_horario`, `dim_cliente`                                        | Calendário, os 13 horários (do seed `horarios.csv`) e os clientes                               |
+| Fatos         | `fct_reservas`, `fct_eventos_reserva`, `fct_ocupacao_horario`                   | As tabelas do [dicionário](../docs/dados/dicionario.md)                                         |
+
+As colunas e os tipos das tabelas finais estão declarados em `models/marts/_marts.yml`, com contrato: se um modelo devolver outra coluna ou outro tipo, o build falha.
+
+**O fato de eventos é incremental.** Cada execução processa só os eventos das ingestões a partir da última já processada, pela partição `data_ingestao`. Um evento atrasado chega ao lago numa ingestão posterior, então também entra. Os demais modelos são reconstruídos a cada execução: são pequenos, e `foi_realizada` muda com a data de referência.
+
+**Quem exclui a conta sai também do DuckDB.** A ingestão apaga as linhas do lago, e as tabelas reconstruídas deixam de tê-las. No fato incremental, um `post_hook` apaga os eventos de clientes que não existem mais.
+
+### Qualidade dos dados
+
+Os testes rodam dentro do `dbt build`, na ordem do pipeline. As regras abaixo ficam presas aos modelos de staging: quando uma falha, o dbt não constrói nenhuma tabela final que venha dos dados (só a `dim_horario`, que vem do CSV), e as do build anterior ficam como estavam. Assim, um erro nos dados não chega às tabelas finais.
+
+| Regra                                        | O que confere                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------- |
+| `reservas_somente_em_dias_de_atendimento`    | Nenhuma reserva no sábado ou no domingo                              |
+| `horario_nao_passa_da_capacidade`            | Ocupação de até 100%: no máximo 15 reservas ativas por horário       |
+| `uma_reserva_ativa_por_cliente_por_dia`      | Como na API, uma reserva não cancelada por cliente e por dia         |
+| `quantidades_iguais_a_origem`                | O lago tem tantos clientes, reservas e eventos quanto o banco tinha  |
+| `ingestao_recente`                           | A última ingestão bem-sucedida tem no máximo 26 horas (configurável) |
+| `numero_de_pessoas_entre_1_e_20`             | Número de pessoas dentro do limite da API                            |
+| `status_da_reserva_valido` e semelhantes     | Valores aceitos de status e de autor                                 |
+| `reserva_de_cliente_existente` e semelhantes | Relacionamentos: toda reserva tem cliente, todo evento tem reserva   |
+| `unique` e `not_null`                        | Chaves únicas e não vazias                                           |
+
+Depois de construídas, as tabelas finais passam por outras verificações: relacionamentos com as dimensões, um registro por dia e horário, todos os horários de todos os dias de atendimento, o último evento igual ao status atual, a data de cancelamento coerente, a quantidade de reservas igual à da origem e nenhuma coluna pessoal.
+
+**Por que `int_carga`.** O dbt só deixa de construir um modelo, depois de um teste que falhou, se o modelo depender de todos os modelos que o teste lê. `int_carga` depende de todo o staging, e todas as tabelas finais dependem dele. Assim, qualquer regra barra todas as finais. Um teste do pytest confere isso no `manifest.json` do dbt.
+
+Quando uma regra falha, a saída diz qual foi e onde estão os registros:
+
+```text
+[ERROR]: in test reservas_somente_em_dias_de_atendimento (tests\generic\regras_de_reserva.sql)
+Got 1 result, configured to fail if != 0
+See test failures:
+select * from "nobre"."main_falhas"."reservas_somente_em_dias_de_atendimento"
+```
+
+A tabela de falhas tem as linhas que violaram a regra, com o id da reserva, o dia e o horário. Cada regra devolve o que é preciso para achar o problema: a de capacidade, por exemplo, devolve o dia, o horário, quantas reservas ativas havia e os ids delas.
+
+### As perguntas de negócio
+
+Cada pergunta da D01 tem uma consulta em `transformacao/analyses`, em SQL simples sobre as tabelas finais:
+
+| Pergunta                                                        | Consulta                      |
+| --------------------------------------------------------------- | ----------------------------- |
+| Qual é a ocupação por dia e horário?                            | `pergunta_1_ocupacao.sql`     |
+| Qual é a taxa de cancelamento, e com que antecedência acontece? | `pergunta_2_cancelamento.sql` |
+| Com quantos dias de antecedência os clientes reservam?          | `pergunta_3_antecedencia.sql` |
+| Quantos clientes voltam?                                        | `pergunta_4_retorno.sql`      |
+
 ## Testes
 
 ```powershell
@@ -139,3 +229,18 @@ Os da ingestão, em bancos temporários com dados gerados:
 - uma falha no meio da gravação: nenhum arquivo pela metade, e a execução seguinte completa sem duplicar;
 - que nenhuma coluna e nenhum valor pessoal chega ao lago;
 - que a exclusão de uma conta remove as linhas dela de todas as tabelas.
+
+Os da transformação rodam o pipeline inteiro (gerar, carregar, ingerir e `dbt build`) e conferem:
+
+- que as tabelas finais têm exatamente as colunas do dicionário da D01, na mesma ordem, e nenhuma coluna pessoal;
+- que `fct_reservas` e `fct_eventos_reserva` batem com o banco, linha a linha, inclusive o dia no fuso do restaurante;
+- que a ocupação tem todos os horários de todos os dias de atendimento, com zero nos vazios, e soma as reservas ativas da origem;
+- que as quatro perguntas de negócio respondem;
+- depois de alterar o banco e rodar de novo: o fato de eventos não é reconstruído, recebe o evento novo sem duplicar, e quem excluiu a conta sai de todas as tabelas.
+
+Os de qualidade estragam os dados de propósito e conferem que o build para antes das tabelas finais, com a regra e os registros certos na saída:
+
+- uma reserva no sábado, um horário com 16 reservas ativas e uma reserva de 25 pessoas, gravados direto no banco;
+- uma reserva que se perdeu entre o banco e o lago;
+- uma ingestão mais antiga do que o aceito, com os dados corretos;
+- e, pelo `manifest.json`, que cada regra está presa a um modelo do qual todas as tabelas finais dependem.

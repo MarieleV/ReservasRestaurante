@@ -39,6 +39,7 @@ JANELA_PADRAO = timedelta(minutes=15)
 class Resultado:
     execucao: str
     tabelas: dict[str, dict[str, int]] = field(default_factory=dict)
+    na_origem: dict[str, int] = field(default_factory=dict)
     exclusoes: int = 0
     linhas_apagadas: int = 0
 
@@ -85,6 +86,11 @@ def ingerir(url: str, lago: Lago, pseudonimo: Pseudonimo, janela: timedelta = JA
                     desde = datetime.fromisoformat(anterior["marca"]) - janela if anterior.get("marca") else None
                     lidas[tabela.nome] = conexao.execute(tabela.consulta, {"desde": desde}).fetchall()
                 ids_no_banco = {linha["id"] for linha in conexao.execute("SELECT id FROM clientes")}
+                # Quantas linhas a origem tinha neste instante: os testes de qualidade comparam com o destino.
+                na_origem = {
+                    tabela.nome: conexao.execute(f"SELECT count(*) AS n FROM {tabela.nome}").fetchone()["n"]
+                    for tabela in TABELAS
+                }
 
         for tabela in TABELAS:
             linhas = para_o_lago(lidas[tabela.nome], pseudonimo)
@@ -108,7 +114,8 @@ def ingerir(url: str, lago: Lago, pseudonimo: Pseudonimo, janela: timedelta = JA
             resultado.linhas_apagadas = lago.apagar_clientes(excluidas, (t.nome for t in TABELAS))
             resultado.exclusoes = len(excluidas)
 
-        registro.update(status="ok", tabelas=resultado.tabelas)
+        resultado.na_origem = na_origem
+        registro.update(status="ok", tabelas=resultado.tabelas, na_origem=na_origem)
         registro.update(exclusoes=resultado.exclusoes, linhas_apagadas=resultado.linhas_apagadas)
         return resultado
     except Exception as erro:
