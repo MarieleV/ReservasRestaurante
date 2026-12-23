@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatCpf, formatDate, formatLongDate, formatPhone, load, plural, todayStr } from '.'
+import { formatCpf, formatDate, formatLongDate, formatPhone, plural, restaurantDateTime, todayStr } from '.'
 
 const NBSP = '\u00a0'
 
@@ -18,10 +18,11 @@ describe('formatLongDate', () => {
   })
 })
 
-describe('load', () => {
-  it('devolve o padrão quando o valor salvo está corrompido', () => {
-    localStorage.setItem('chave', '{quebrado')
-    expect(load('chave', ['padrão'])).toEqual(['padrão'])
+describe('restaurantDateTime', () => {
+  it('converte o instante da API para o dia e o horário do restaurante', () => {
+    expect(restaurantDateTime('2027-03-10T23:30:00.000Z')).toEqual({ date: '2027-03-10', time: '20:30' })
+    // 22h em São Paulo já é o dia seguinte em UTC.
+    expect(restaurantDateTime('2027-03-11T01:00:00.000Z')).toEqual({ date: '2027-03-10', time: '22:00' })
   })
 })
 

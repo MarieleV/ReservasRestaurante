@@ -1,13 +1,29 @@
 export type ReservationStatus = 'pending' | 'confirmed' | 'cancelled'
 
-/** Cliente como o painel do administrador mostra. Sem senha: quem confere a senha é a API. */
+/** Uma reserva, com a data e o horário no calendário do restaurante. */
+export interface Reservation {
+  id: number
+  clientName: string
+  /** AAAA-MM-DD */
+  date: string
+  /** HH:MM */
+  time: string
+  guests: number
+  status: ReservationStatus
+  notes: string
+}
+
+/** Um cliente, como o painel do administrador mostra. Sem senha: quem confere a senha é a API. */
 export interface Client {
-  id: string
+  id: number
   name: string
   email: string
+  /** Só os números. */
   phone: string
+  /** Só os números. */
   cpf: string
   createdAt: string
+  activeReservations: number
 }
 
 /** Os dados da própria conta, lidos da API. Telefone e CPF chegam só com os números. */
@@ -18,16 +34,12 @@ export interface Profile {
   cpf: string
 }
 
-export interface Reservation {
-  id: string
-  clientId: string
-  clientName: string
-  date: string
-  time: string
-  guests: number
-  status: ReservationStatus
-  notes: string
-  createdAt: string
+/** Uma página de resultados da API. `total` conta tudo o que o filtro encontrou. */
+export interface Page<T> {
+  items: T[]
+  total: number
+  page: number
+  perPage: number
 }
 
 export type RegisterInput = Pick<Client, 'name' | 'email' | 'phone' | 'cpf'> & { password: string }
