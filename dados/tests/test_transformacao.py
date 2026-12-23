@@ -5,7 +5,7 @@ import re
 import duckdb
 import pytest
 from banco import apagar
-from pipeline import PROJETO, Pipeline, preparar_origem
+from pipeline_temporario import PROJETO, Pipeline, preparar_origem
 
 DICIONARIO = PROJETO.parents[1] / "docs" / "dados" / "dicionario.md"
 BANCO = "nobre_transformacao_teste"

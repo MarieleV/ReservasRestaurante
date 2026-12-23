@@ -1,4 +1,5 @@
 # Banco de dados para desenvolvimento local.
+# O Airflow do pipeline de dados fica no perfil "dados": docker compose --profile dados up -d
 name: reservas-restaurante
 
 services:
@@ -19,5 +20,53 @@ services:
       timeout: 3s
       retries: 15
 
+  # Metadados do Airflow, separados do banco da API.
+  airflow-db:
+    image: postgres:17-alpine
+    profiles: [dados]
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U airflow -d airflow']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  airflow:
+    build: ./dados/orquestracao
+    profiles: [dados]
+    # standalone: interface, agendador e executor num só contêiner, o bastante para uso local.
+    command: standalone
+    depends_on:
+      db:
+        condition: service_healthy
+      airflow-db:
+        condition: service_healthy
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/dados/orquestracao/dags
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: America/Sao_Paulo
+      _AIRFLOW_DB_MIGRATE: 'true'
+      # O pipeline lê o banco da API pela rede do Compose.
+      INGESTAO_BANCO: postgresql://nobre:nobre@db:5432/nobre
+      # Obrigatória para o pipeline rodar. Defina no terminal ou num arquivo .env na raiz (fora do Git).
+      INGESTAO_CHAVE_PSEUDONIMO: ${INGESTAO_CHAVE_PSEUDONIMO:-}
+      ALERTA_WEBHOOK_URL: ${ALERTA_WEBHOOK_URL:-}
+      NOBRE_LAGO: /opt/dados/lago
+      NOBRE_ARMAZEM: /opt/dados/armazem/nobre.duckdb
+      DBT_SAIDA: /opt/airflow/dbt-saida
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      # O código, o lago e o armazém são os mesmos da máquina.
+      - ./dados:/opt/dados
+
 volumes:
   db-data:
+  airflow-db-data:

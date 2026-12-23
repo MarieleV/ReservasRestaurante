@@ -1,15 +1,17 @@
 # Dados
 
-Três etapas, em Python:
+Em Python:
 
 - **[Gerador](#dados-sintéticos):** dois anos de reservas fictícias no banco local.
 - **[Ingestão](#ingestão-incremental):** copia o que mudou no banco para arquivos Parquet, sem dados pessoais.
-- **[Transformação](#transformação-com-dbt):** monta o modelo dimensional com dbt e DuckDB, a partir do Parquet.
+- **[Transformação](#transformação-com-dbt):** monta o modelo dimensional com dbt e DuckDB, a partir do Parquet, e testa a qualidade dos dados.
+- **[Orquestração](#orquestração-com-airflow):** o Airflow roda tudo isso todo dia, com novas tentativas e aviso de falha.
 
 ```mermaid
 flowchart LR
     api[(PostgreSQL da API)] -- ingerir --> lago[Parquet em dados/lago]
-    lago -- dbt build --> armazem[(DuckDB em dados/armazem)]
+    lago -- validar_carga --> staging[Staging e regras de qualidade]
+    staging -- construir_tabelas_finais --> armazem[(DuckDB em dados/armazem)]
 ```
 
 ## Dados sintéticos
@@ -206,6 +208,70 @@ Cada pergunta da D01 tem uma consulta em `transformacao/analyses`, em SQL simple
 | Com quantos dias de antecedência os clientes reservam?          | `pergunta_3_antecedencia.sql` |
 | Quantos clientes voltam?                                        | `pergunta_4_retorno.sql`      |
 
+## Orquestração com Airflow
+
+A DAG `pipeline_dados` roda todo dia às 4:00, no fuso do restaurante, em três tarefas:
+
+| Tarefa                     | O que faz                                                                  | Tempo limite |
+| -------------------------- | -------------------------------------------------------------------------- | ------------ |
+| `ingerir`                  | Copia para o lago o que mudou no banco da API                              | 15 minutos   |
+| `validar_carga`            | `dbt build` do staging, com as [regras de qualidade](#qualidade-dos-dados) | 20 minutos   |
+| `construir_tabelas_finais` | `dbt build` das dimensões e dos fatos, com as verificações deles           | 20 minutos   |
+
+As duas tarefas do dbt, juntas, são o mesmo que um `dbt build` completo. Separadas, o Airflow mostra em que ponto o pipeline parou. A lógica fica em `src/pipeline`, sem depender do Airflow; a DAG, em `orquestracao/dags`, só a chama.
+
+### Como rodar
+
+O Airflow roda no Docker, no perfil `dados` do Compose, com um PostgreSQL próprio para os metadados. Sem o perfil, `docker compose up` continua subindo só o banco da API.
+
+Primeiro, crie um arquivo `.env` na raiz do repositório a partir do `.env.example` e preencha a chave do pseudônimo. Depois, na raiz:
+
+```powershell
+docker compose --profile dados run --rm airflow airflow dags test pipeline_dados
+```
+
+Esse comando roda a DAG uma vez, do início ao fim, contra o banco `nobre` local, e grava em `dados/lago` e `dados/armazem`. Na primeira vez, a imagem é construída, o que leva alguns minutos.
+
+Para a interface e o agendamento diário:
+
+```powershell
+docker compose --profile dados up -d
+docker compose exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated   # senha do usuário admin
+```
+
+A interface fica em http://localhost:8080, aceitando conexões só da própria máquina.
+
+### Falhas
+
+| Falha                                           | O que acontece                                                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Técnica: banco fora do ar, disco cheio          | Duas novas tentativas, com espera crescente a partir de 1 minuto                                     |
+| Regra de qualidade                              | Falha de vez, sem nova tentativa: repetir não conserta o dado. As tabelas finais não são construídas |
+| Configuração: falta `INGESTAO_CHAVE_PSEUDONIMO` | Falha de vez, sem nova tentativa                                                                     |
+| Execução inteira passa de 1 hora                | A execução é interrompida                                                                            |
+
+Quando uma tarefa falha de vez, o aviso vai para o log e, se `ALERTA_WEBHOOK_URL` estiver definida, para o webhook (Slack, Discord ou Teams). Numa falha de qualidade, o aviso diz a regra, quantos registros a violaram, a consulta que mostra todos e os primeiros deles:
+
+```text
+Pipeline de dados falhou: pipeline_dados.validar_carga, execução manual__2026-12-23T17:27:00, tentativa 1.
+2 regra(s) de qualidade falharam em validar_carga. As tabelas finais não foram construídas.
+- evento_de_reserva_existente: 2 registro(s). Todos em: select * from "nobre"."main_falhas"."evento_de_reserva_existente"
+- quantidades_iguais_a_origem: 1 registro(s). Todos em: select * from "nobre"."main_falhas"."quantidades_iguais_a_origem"
+    tabela=reservas, na_origem=7359, no_destino=7358, diferenca=-1
+```
+
+### Reprocessar um período
+
+Quando faltam dados no lago (um arquivo perdido, uma linha que não chegou) ou depois de corrigir algo na origem, reprocesse os dias afetados:
+
+```powershell
+docker compose --profile dados run --rm airflow airflow dags test pipeline_dados -c '{\"reprocessar_desde\": \"2026-11-01\", \"reprocessar_ate\": \"2026-11-30\"}'
+```
+
+Na interface, use **Trigger** com os mesmos parâmetros. Sem o Airflow: `ingerir --reprocessar-desde 2026-11-01 --reprocessar-ate 2026-11-30`, e depois o `dbt build`.
+
+A ingestão relê da origem as linhas alteradas nesses dias e grava só as versões que ainda não estão no lago. A marca d'água não muda, então a execução diária seguinte continua de onde parou. Depois, as tabelas são reconstruídas. **Reprocessar o mesmo período de novo não grava nada:** o lago e as tabelas ficam iguais.
+
 ## Testes
 
 ```powershell
@@ -244,3 +310,17 @@ Os de qualidade estragam os dados de propósito e conferem que o build para ante
 - uma reserva que se perdeu entre o banco e o lago;
 - uma ingestão mais antiga do que o aceito, com os dados corretos;
 - e, pelo `manifest.json`, que cada regra está presa a um modelo do qual todas as tabelas finais dependem.
+
+Os da orquestração rodam as etapas da DAG sem o Airflow e conferem:
+
+- que as duas etapas do dbt, juntas, executam todos os modelos e testes uma vez cada;
+- que uma regra de qualidade que falha gera a mensagem com a regra e os registros, e não ganha nova tentativa;
+- que um erro técnico, como o lago inexistente, ganha;
+- que reprocessar o período recupera a reserva perdida e faz a validação voltar a passar;
+- o aviso no webhook, no log, e com o webhook fora do ar.
+
+`tests/test_dag.py` confere a configuração da DAG (ordem das tarefas, novas tentativas, tempos limite, aviso, agenda). Precisa do Airflow, então roda no contêiner e fica pulado no Windows:
+
+```powershell
+docker compose --profile dados run --rm airflow bash -c "pip install -q pytest && cd /opt/dados && python -m pytest -p no:cacheprovider -o addopts='' tests/test_dag.py"
+```
