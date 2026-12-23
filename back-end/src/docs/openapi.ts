@@ -3,7 +3,7 @@ import { createDocument, type ZodOpenApiOperationObject, type ZodOpenApiResponse
 import { MAXIMO_DE_FALHAS } from '../middlewares/limiteLoginMiddleware.ts';
 import { loginSchema } from '../modules/auth/authSchemas.ts';
 import { NOME_COOKIE } from '../modules/auth/sessaoCookie.ts';
-import { novoClienteSchema } from '../modules/clientes/clienteSchemas.ts';
+import { filtroClientesSchema, novoClienteSchema } from '../modules/clientes/clienteSchemas.ts';
 import { CAPACIDADE_POR_HORARIO } from '../modules/reservas/reservaRegras.ts';
 import {
   alteracaoReservaSchema,
@@ -185,7 +185,7 @@ const documento = createDocument(
           tags: ['Clientes'],
           summary: 'Lista os clientes',
           description: 'Somente administradores. Em ordem de nome.',
-          requestParams: { query: paginacaoSchema },
+          requestParams: { query: filtroClientesSchema },
           responses: {
             200: { description: 'Uma página de clientes.', ...json(paginaDeClientesSchema) },
             ...erros(400, 401, 403),

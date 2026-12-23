@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ADMIN, ANA, createFakeApi } from './test/fakeApi'
+import { ADMIN, ANA, createFakeApi, VAGAS_POR_HORARIO } from './test/fakeApi'
 
 let fakeApi: ReturnType<typeof createFakeApi>
 
@@ -180,42 +180,189 @@ describe('sem senhas no navegador', () => {
     await screen.findByText('Nenhuma mesa reservada')
 
     const stored = Object.keys(localStorage).map(key => `${key}=${localStorage.getItem(key)}`)
-    expect(stored.length).toBeGreaterThan(0)
     for (const item of stored) {
       expect(item).not.toContain(ANA.password)
       expect(item).not.toMatch(/password|senha|token|sessao/i)
     }
   })
 
-  it('apaga os clientes que versões antigas salvaram com senha', async () => {
+  it('apaga os dados de exemplo que versões antigas salvaram, inclusive senhas', async () => {
     localStorage.setItem('nobre_clients', JSON.stringify([{ email: ANA.email, password: '123456' }]))
+    localStorage.setItem('nobre_clientes_exemplo', '[]')
+    localStorage.setItem('nobre_reservations', '[]')
     openAt('/')
     await screen.findByLabelText('Senha')
-    expect(localStorage.getItem('nobre_clients')).toBeNull()
+    expect(Object.keys(localStorage)).toEqual([])
   })
 })
 
-it('cliente reserva uma mesa e o administrador confirma', async () => {
-  openAt('/')
-  await login(ANA)
+/** Muda de navegador: cada um tem a própria sessão na API, e todos veem os mesmos dados. */
+function useBrowser(browser: { fetch: typeof fetch }) {
+  vi.stubGlobal('fetch', browser.fetch)
+}
 
+async function chooseDate(label: string, date: string) {
+  fireEvent.change(await screen.findByLabelText(label), { target: { value: date } })
+}
+
+/** Abre o formulário de nova reserva já na data. */
+async function startReservation(date: string) {
   await userEvent.click(await button('Reservar mesa'))
-  fireEvent.change(await screen.findByLabelText('Data'), { target: { value: nextYearWednesday() } })
-  await userEvent.click(screen.getByLabelText('20:30'))
-  await userEvent.click(await button('Uma pessoa a mais'))
-  await userEvent.click(await button('Reservar mesa'))
+  await chooseDate('Data', date)
+}
 
-  await screen.findByText('Sua próxima reserva')
-  expect(screen.getByText('Às 20:30, mesa para 3 pessoas')).toBeTruthy()
-  expect(screen.getByText('A confirmar')).toBeTruthy()
+describe('reservas', () => {
+  it('reserva criada pelo cliente aparece para o administrador em outro navegador', async () => {
+    const day = nextYearWednesday()
+    const adminBrowser = fakeApi.browser()
 
-  await userEvent.click(await button('Sair'))
-  await login(ADMIN)
-  await screen.findByText('Livro de reservas')
-  await button(/^Confirmadas 1$/)
+    useBrowser(adminBrowser)
+    openAt('/')
+    await login(ADMIN)
+    await chooseDate('Dia', day)
+    await screen.findByText('Nenhuma reserva neste dia com esses filtros.')
 
-  // A lista segue a ordem das datas, então a reserva nova é a última.
-  const confirmButtons = await screen.findAllByRole('button', { name: 'Confirmar' })
-  await userEvent.click(confirmButtons[confirmButtons.length - 1])
-  await button(/^Confirmadas 2$/)
+    useBrowser(fakeApi)
+    openAt('/')
+    await login(ANA)
+    await startReservation(day)
+    await userEvent.click(await screen.findByLabelText('20:30'))
+    await userEvent.click(await button('Uma pessoa a mais'))
+    await userEvent.click(await button('Reservar mesa'))
+    await screen.findByText('Às 20:30, mesa para 3 pessoas')
+    expect(screen.getByText('A confirmar')).toBeTruthy()
+
+    // O administrador continua conectado no navegador dele.
+    useBrowser(adminBrowser)
+    openAt('/admin')
+    await chooseDate('Dia', day)
+    await screen.findByText('Ana Lima')
+    await button(/^A confirmar 1$/)
+    await userEvent.click(await button('Confirmar'))
+    await button(/^Confirmadas 1$/)
+
+    useBrowser(fakeApi)
+    openAt('/client')
+    await screen.findByText('Confirmada')
+  })
+
+  it('o livro de reservas se atualiza sozinho', async () => {
+    const day = nextYearWednesday()
+    // O relógio anda sozinho, e o teste ainda pode adiantá-lo.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    openAt('/')
+    await login(ADMIN)
+    await chooseDate('Dia', day)
+    await screen.findByText('Nenhuma reserva neste dia com esses filtros.')
+
+    fakeApi.addReservation({ clienteId: 2, data: day, horario: '13:00' })
+    await vi.advanceTimersByTimeAsync(30_000)
+    await screen.findByText('Ana Lima')
+  })
+
+  it('só oferece horários com vaga, e nenhum no fim de semana', async () => {
+    const day = nextYearWednesday()
+    const bruno = fakeApi.addClient('Bruno Reis', 'bruno@email.com')
+    for (let i = 0; i < VAGAS_POR_HORARIO; i++)
+      fakeApi.addReservation({ clienteId: bruno.id, data: day, horario: '20:30' })
+
+    openAt('/')
+    await login(ANA)
+    await startReservation(day)
+    await screen.findByLabelText('20:00')
+    expect(screen.queryByLabelText('20:30')).toBeNull()
+
+    const saturday = new Date(`${day}T12:00:00Z`)
+    saturday.setUTCDate(saturday.getUTCDate() + 3)
+    await chooseDate('Data', saturday.toISOString().slice(0, 10))
+    await screen.findByText(/Não há horários para reservar nesse dia/)
+  })
+
+  it('ao editar, o horário da própria reserva continua na lista mesmo lotado', async () => {
+    const day = nextYearWednesday()
+    const bruno = fakeApi.addClient('Bruno Reis', 'bruno@email.com')
+    const ana = fakeApi.addReservation({ clienteId: 2, data: day, horario: '20:30', pessoas: 2 })
+    for (let i = 1; i < VAGAS_POR_HORARIO; i++)
+      fakeApi.addReservation({ clienteId: bruno.id, data: day, horario: '20:30' })
+
+    openAt('/')
+    await login(ANA)
+    await userEvent.click(await button('Editar'))
+    const current = (await screen.findByLabelText('20:30')) as HTMLInputElement
+    expect(current.checked).toBe(true)
+    await userEvent.click(await button('Uma pessoa a mais'))
+    await userEvent.click(await button('Salvar alterações'))
+
+    await screen.findByText('Às 20:30, mesa para 3 pessoas')
+    expect(fakeApi.reservations.find(r => r.id === ana.id)?.numeroPessoas).toBe(3)
+  })
+
+  it('mostra o motivo quando a API recusa a reserva', async () => {
+    const day = nextYearWednesday()
+    fakeApi.addReservation({ clienteId: 2, data: day, horario: '12:00' })
+
+    openAt('/')
+    await login(ANA)
+    await startReservation(day)
+    await userEvent.click(await screen.findByLabelText('20:30'))
+    await userEvent.click(await button('Reservar mesa'))
+    expect((await screen.findByRole('alert')).textContent).toBe('Você já tem uma reserva ativa nesse dia.')
+  })
+
+  it('outra conta no mesmo navegador não vê as reservas da anterior', async () => {
+    fakeApi.addReservation({ clienteId: 2, data: nextYearWednesday(), horario: '20:30' })
+    const bruno = fakeApi.addClient('Bruno Reis', 'bruno@email.com')
+
+    openAt('/')
+    await login(ANA)
+    await screen.findByText('Sua próxima reserva')
+    await userEvent.click(await button('Sair'))
+    await login({ email: bruno.email, password: bruno.senha })
+
+    await screen.findByText('Nenhuma mesa reservada')
+    expect(screen.queryByText(/Às 20:30/)).toBeNull()
+  })
+})
+
+describe('painel do administrador', () => {
+  it('busca reservas pelo cliente e pagina o resultado', async () => {
+    const day = nextYearWednesday()
+    const bruno = fakeApi.addClient('Bruno Reis', 'bruno@email.com')
+    for (let i = 0; i < 15; i++) fakeApi.addReservation({ clienteId: 2, data: day, horario: '12:00' })
+    for (let i = 0; i < 10; i++) fakeApi.addReservation({ clienteId: bruno.id, data: day, horario: '19:00' })
+
+    openAt('/')
+    await login(ADMIN)
+    await chooseDate('Dia', day)
+    await screen.findByText('Página 1 de 2')
+    await button(/^Todas 25$/)
+    await userEvent.click(await button('Próxima'))
+    await screen.findByText('Página 2 de 2')
+
+    await userEvent.type(screen.getByLabelText('Cliente'), 'BRUNO@')
+    await button(/^Todas 10$/)
+    expect(screen.queryByText('Página 1 de 2')).toBeNull()
+    expect(screen.queryByText('Ana Lima')).toBeNull()
+    expect(screen.getAllByText('Bruno Reis')).toHaveLength(10)
+  })
+
+  it('busca clientes pelo CPF e exclui um cadastro', async () => {
+    const bruno = fakeApi.addClient('Bruno Reis', 'bruno@email.com', '52998224725')
+    fakeApi.addReservation({ clienteId: bruno.id, data: nextYearWednesday(), horario: '19:00' })
+
+    openAt('/')
+    await login(ADMIN)
+    await userEvent.click(await button('Clientes'))
+    await screen.findByText('2 clientes')
+    await userEvent.type(screen.getByLabelText('Buscar cliente'), '529.982')
+    await screen.findByText('1 cliente')
+    expect(screen.queryByText('Ana Lima')).toBeNull()
+    expect(screen.getByText('1 reserva ativa')).toBeTruthy()
+
+    await userEvent.click(await button('Excluir Bruno Reis'))
+    await userEvent.click(await button('Excluir'))
+    await screen.findByText('Nenhum cliente encontrado.')
+    expect(fakeApi.users.some(u => u.id === bruno.id)).toBe(false)
+    expect(fakeApi.reservations).toHaveLength(0)
+  })
 })

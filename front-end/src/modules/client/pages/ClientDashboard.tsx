@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import { useCancelReservation, useMyReservations } from '@/modules/reservation/api'
 import { NextReservation } from '@/modules/reservation/components/NextReservation'
 import { ReservationActions } from '@/modules/reservation/components/ReservationActions'
 import { ReservationRow } from '@/modules/reservation/components/ReservationRow'
+import { errorMessage } from '@/shared/api/http'
+import { ErrorMessage } from '@/shared/components/form'
+import { ListStatus } from '@/shared/components/listing'
 import { TableSetting } from '@/shared/components/TableSetting'
 import { Button, Header } from '@/shared/components/ui'
 import type { Reservation } from '@/shared/types'
@@ -18,10 +22,8 @@ const TABS: { id: Tab; label: string }[] = [
 interface ClientDashboardProps {
   userId: number
   userName: string
-  reservations: Reservation[]
   onNewReservation: () => void
   onEditReservation: (reservation: Reservation) => void
-  onCancelReservation: (id: string) => void
   onProfileSaved: (name: string) => void
   onAccountDeleted: () => void
   onLogout: () => void
@@ -30,15 +32,16 @@ interface ClientDashboardProps {
 export function ClientDashboard({
   userId,
   userName,
-  reservations,
   onNewReservation,
   onEditReservation,
-  onCancelReservation,
   onProfileSaved,
   onAccountDeleted,
   onLogout,
 }: ClientDashboardProps) {
   const [tab, setTab] = useState<Tab>('reservations')
+  const mine = useMyReservations()
+  const cancel = useCancelReservation()
+  const reservations = mine.data ?? []
 
   const today = todayStr()
   const isUpcoming = (r: Reservation) => r.status !== 'cancelled' && r.date >= today
@@ -49,7 +52,8 @@ export function ClientDashboard({
   const actionsFor = (r: Reservation) => ({
     reservation: r,
     onEdit: () => onEditReservation(r),
-    onCancel: () => onCancelReservation(r.id),
+    onCancel: () => cancel.mutate(r.id),
+    busy: cancel.isPending,
   })
 
   return (
@@ -58,12 +62,20 @@ export function ClientDashboard({
       <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
         {tab === 'profile' && <ProfilePanel userId={userId} onSaved={onProfileSaved} onDeleted={onAccountDeleted} />}
 
-        {tab === 'reservations' && (
+        {tab === 'reservations' && !mine.isSuccess && <ListStatus pending={mine.isPending} error={mine.error} />}
+
+        {tab === 'reservations' && mine.isSuccess && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
               <h1 className="text-4xl font-bold tracking-tight">{next ? 'Sua próxima reserva' : 'Suas reservas'}</h1>
               {next && <Button onClick={onNewReservation}>Reservar mesa</Button>}
             </div>
+
+            {cancel.error && (
+              <div className="mb-6">
+                <ErrorMessage>{errorMessage(cancel.error)}</ErrorMessage>
+              </div>
+            )}
 
             {next ? (
               <NextReservation {...actionsFor(next)} />

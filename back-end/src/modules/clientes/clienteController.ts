@@ -1,7 +1,6 @@
 import type { RequestHandler } from 'express';
-import { paginacaoSchema } from '../../validation/paginacao.ts';
 import { parametroId, validar } from '../../validation/validar.ts';
-import { novoClienteSchema } from './clienteSchemas.ts';
+import { filtroClientesSchema, novoClienteSchema } from './clienteSchemas.ts';
 import * as clienteService from './clienteService.ts';
 
 export const criar: RequestHandler = async (req, res) => {
@@ -10,7 +9,7 @@ export const criar: RequestHandler = async (req, res) => {
 };
 
 export const listar: RequestHandler = async (req, res) => {
-  res.json(await clienteService.listar(validar(paginacaoSchema, req.query)));
+  res.json(await clienteService.listar(validar(filtroClientesSchema, req.query)));
 };
 
 export const excluir: RequestHandler = async (req, res) => {

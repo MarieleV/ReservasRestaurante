@@ -102,6 +102,31 @@ describe('lista de reservas', () => {
     expect(body).toMatchObject({ total: 1, itens: [{ id: confirmada }] });
   });
 
+  it('busca pelo nome ou e-mail de quem reservou, sem diferenciar maiúsculas', async () => {
+    const daAna = await inserirEmDiasSeguidos(ana.clienteId, 2);
+    const doBruno = await inserirEmDiasSeguidos(bruno.clienteId, 1);
+    expect((await listar(admin.auth, { busca: 'LIMA' }).expect(200)).body).toMatchObject({
+      total: 2,
+      itens: daAna.map((id) => ({ id, nomeCliente: ANA.nome })),
+    });
+    expect((await listar(admin.auth, { busca: 'bruno@' }).expect(200)).body).toMatchObject({
+      total: 1,
+      itens: [{ id: doBruno[0] }],
+    });
+    expect((await listar(admin.auth, { busca: '   ' }).expect(200)).body.total).toBe(3);
+  });
+
+  it('na busca, % e _ valem como texto', async () => {
+    await inserirEmDiasSeguidos(ana.clienteId, 1);
+    expect((await listar(admin.auth, { busca: '%' }).expect(200)).body.total).toBe(0);
+    expect((await listar(admin.auth, { busca: 'ana_' }).expect(200)).body.total).toBe(0);
+  });
+
+  it('o cliente busca só entre as próprias reservas', async () => {
+    await inserirEmDiasSeguidos(bruno.clienteId, 1);
+    expect((await listar(ana.auth, { busca: 'Bruno' }).expect(200)).body.total).toBe(0);
+  });
+
   it('o cliente continua vendo só as próprias reservas, também no total', async () => {
     await inserirEmDiasSeguidos(ana.clienteId, 3);
     await inserirEmDiasSeguidos(bruno.clienteId, 2);
@@ -117,6 +142,7 @@ describe('lista de reservas', () => {
     ['data em outro formato', { data: '04/03/2099' }],
     ['data inexistente', { data: '2099-02-30' }],
     ['status desconhecido', { status: 'talvez' }],
+    ['busca longa demais', { busca: 'a'.repeat(101) }],
   ])('recusa %s com 400', async (_, consulta) => {
     const { body } = await listar(ana.auth, consulta).expect(400);
     expect(body.campos).toHaveLength(1);
@@ -131,6 +157,17 @@ describe('listas do administrador', () => {
     const { body } = await api.get(rota).query({ porPagina: 1, pagina: 2 }).set(admin.auth).expect(200);
     expect(body).toMatchObject({ pagina: 2, porPagina: 1, total });
     expect(body.itens).toHaveLength(1);
+  });
+
+  it.each([
+    ['o nome', 'mendes', [BRUNO.nome]],
+    ['o e-mail', 'ANA@EMAIL', [ANA.nome]],
+    ['o CPF, com ou sem pontuação', BRUNO.cpf.replace(/^(\d{3})(\d{3})/, '$1.$2.'), [BRUNO.nome]],
+    ['um texto que ninguém tem', 'zzz', []],
+  ])('busca clientes pelo %s', async (_, busca, nomes) => {
+    const { body } = await api.get('/api/clientes').query({ busca }).set(admin.auth).expect(200);
+    expect(body.itens.map((c: { nome: string }) => c.nome)).toEqual(nomes);
+    expect(body.total).toBe(nomes.length);
   });
 
   it('conta as reservas ativas de cada cliente', async () => {

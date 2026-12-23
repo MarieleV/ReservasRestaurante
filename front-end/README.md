@@ -26,4 +26,21 @@ O token fica num cookie HttpOnly, `SameSite=Strict`, que o navegador envia sozin
 
 As rotas protegidas são conforto de navegação. Quem protege os dados é a API, que confere o papel em cada pedido.
 
-Os testes trocam o `fetch` por uma API falsa em memória (`src/test/fakeApi.ts`). Assim conferem o login, o F5, a sessão vencida e os papéis sem subir o back-end.
+## Dados da API
+
+As reservas e os clientes vêm da API pelo [TanStack Query](https://tanstack.com/query), que guarda as respostas em memória e sabe quando pedir de novo.
+
+| Arquivo                          | O que faz                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/shared/api/queryClient.ts`  | Não repete pedidos que a API recusou com 4xx, como sessão vencida ou dado inválido              |
+| `src/modules/reservation/api.ts` | Reservas, vagas do dia e as alterações. Depois de cada alteração, as listas são pedidas de novo |
+| `src/modules/admin/api.ts`       | Lista e exclusão de clientes                                                                    |
+
+- O formulário de reserva só oferece os horários com vaga na data escolhida. Na edição, o horário atual continua na lista, porque a própria reserva ocupa a vaga dele.
+- O livro de reservas abre no dia de hoje e pede a lista de novo a cada 30 segundos, para mostrar as reservas novas sem recarregar.
+- Ao entrar, sair ou perder a sessão, o cache é apagado: a próxima conta não vê nada da anterior.
+- As datas da API chegam em UTC e são mostradas no fuso do restaurante, `America/Sao_Paulo`.
+
+## Testes
+
+Os testes trocam o `fetch` por uma API falsa em memória (`src/test/fakeApi.ts`). Os dados ficam num servidor só, e cada navegador tem a própria sessão. Assim os testes conferem o login, o F5, a sessão vencida e os papéis, e também que uma reserva feita pelo cliente aparece para o administrador em outro navegador, sem subir o back-end.
