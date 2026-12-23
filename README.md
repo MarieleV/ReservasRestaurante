@@ -20,7 +20,7 @@
 </p>
 
 > [!NOTE]
-> **O front-end e a API ainda não estão integrados.** O front guarda dados fictícios no navegador (`localStorage`), e a API funciona separadamente, com PostgreSQL. A API ainda está em construção e deve ser usada somente em ambiente local.
+> **A integração do front-end com a API está em andamento.** O login, o cadastro, a sessão e o perfil já usam a API. As reservas e o painel do administrador ainda usam dados de exemplo salvos no navegador (`localStorage`). A API ainda está em construção e deve ser usada somente em ambiente local.
 
 ## Funcionalidades
 
@@ -61,23 +61,6 @@ git clone https://github.com/MarieleV/ReservasRestaurante.git
 cd ReservasRestaurante
 ```
 
-### Interface
-
-Funciona sozinha, sem a API nem o banco.
-
-```bash
-cd front-end
-npm install
-npm run dev
-```
-
-Abra `http://localhost:5173` e entre com uma destas contas fictícias:
-
-| Perfil        | E-mail            | Senha      |
-| ------------- | ----------------- | ---------- |
-| Administrador | `admin@nobre.com` | `admin123` |
-| Cliente       | `ana@email.com`   | `123456`   |
-
 ### API
 
 1. Com o Docker aberto, suba o banco na raiz do repositório e prepare o back-end:
@@ -105,6 +88,25 @@ Abra `http://localhost:5173` e entre com uma destas contas fictícias:
 
 A API responde em `http://localhost:3000/api`, com a documentação interativa em `http://localhost:3000/api/docs`.
 
+### Interface
+
+Entra, cadastra e mantém a sessão pela API, então a API precisa estar rodando.
+
+```bash
+cd front-end
+npm install
+npm run dev
+```
+
+Abra `http://localhost:5173` e entre com uma das contas fictícias que o `npm run db:seed` criou:
+
+| Perfil        | E-mail            | Senha      |
+| ------------- | ----------------- | ---------- |
+| Administrador | `admin@nobre.com` | `admin123` |
+| Cliente       | `ana@email.com`   | `123456`   |
+
+O Vite repassa `/api` para a API, então a página e a API ficam na mesma origem. A sessão fica num cookie HttpOnly, que o JavaScript da página não lê, e nada da autenticação vai para o `localStorage`. As reservas e o painel do administrador ainda usam dados de exemplo salvos no navegador.
+
 ### Testes
 
 Rode `npm run check` em `front-end` ou `back-end`. São as mesmas verificações do CI. Os testes do back-end usam um PostgreSQL real, então o banco precisa estar no ar.
@@ -123,8 +125,8 @@ O projeto é um **monolito modular**: uma única API, com o código separado por
 
 ```mermaid
 flowchart LR
-    Front["Front-end<br/>React"] --> Local[("localStorage")]
-    Front -. "integração planejada" .-> API["API<br/>Express"]
+    Front["Front-end<br/>React"] -- "conta e sessão" --> API["API<br/>Express"]
+    Front -. "reservas, até a integração" .-> Local[("localStorage")]
     API --> Banco[("PostgreSQL")]
 ```
 

@@ -37,6 +37,16 @@ export function formatLongDate(date: string) {
   return unbroken.charAt(0).toUpperCase() + unbroken.slice(1)
 }
 
+/** "12345678909" vira "123.456.789-09". Outros formatos voltam como vieram. */
+export function formatCpf(cpf: string) {
+  return cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
+}
+
+/** "11990012345" vira "(11) 99001-2345"; com 10 números, "(11) 9900-1234". */
+export function formatPhone(phone: string) {
+  return phone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')
+}
+
 export function plural(count: number, singular: string, pluralForm: string) {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }

@@ -1,16 +1,17 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { ErrorMessage, Input } from '@/shared/components/form'
 import { Button } from '@/shared/components/ui'
-import type { ActionError, ClientInput } from '@/shared/types'
+import type { ActionError, RegisterInput } from '@/shared/types'
 
 interface RegisterPageProps {
-  onRegister: (data: ClientInput) => ActionError
+  onRegister: (data: RegisterInput) => Promise<ActionError>
   onBack: () => void
 }
 
 export function RegisterPage({ onRegister, onBack }: RegisterPageProps) {
   const [form, setForm] = useState({ name: '', email: '', phone: '', cpf: '', password: '', confirm: '' })
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
 
   const field = (key: keyof typeof form) => ({
     value: form[key],
@@ -18,12 +19,18 @@ export function RegisterPage({ onRegister, onBack }: RegisterPageProps) {
     required: true,
   })
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const { confirm, ...data } = form
     if (data.password.length < 6) return setError('A senha precisa ter pelo menos 6 caracteres.')
     if (data.password !== confirm) return setError('As senhas não são iguais. Digite a mesma senha nos dois campos.')
-    setError(onRegister(data) ?? '')
+    setSending(true)
+    const failure = await onRegister(data)
+    // Se deu certo, a tela já é outra.
+    if (failure) {
+      setError(failure)
+      setSending(false)
+    }
   }
 
   return (
@@ -48,7 +55,7 @@ export function RegisterPage({ onRegister, onBack }: RegisterPageProps) {
         </div>
         <ErrorMessage>{error}</ErrorMessage>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Button type="submit" className="flex-1">
+          <Button type="submit" className="flex-1" disabled={sending}>
             Criar conta
           </Button>
           <Button variant="secondary" onClick={onBack} className="flex-1">
