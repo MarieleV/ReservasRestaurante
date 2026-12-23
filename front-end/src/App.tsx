@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './modules/auth/AuthProvider'
 import { AppRoutes } from './routes/AppRoutes'
 import { createQueryClient } from './shared/api/queryClient'
+import { Toaster } from './shared/components/Toaster'
 import { forgetOldLocalData } from './shared/utils'
 
 export default function App() {
@@ -12,11 +13,13 @@ export default function App() {
   useEffect(forgetOldLocalData, [])
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
+      <Toaster>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </Toaster>
     </QueryClientProvider>
   )
 }

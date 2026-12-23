@@ -26,6 +26,9 @@ export class ApiError extends Error {
 
 const OFFLINE = 'Não foi possível falar com o servidor. Confira a conexão e tente de novo.'
 const UNEXPECTED = 'Algo deu errado. Tente de novo em instantes.'
+/** O que chega quando a API está fora do ar e quem responde é o proxy ou o balanceador na frente dela. */
+const UNAVAILABLE = 'O servidor está fora do ar no momento. Tente de novo em instantes.'
+const GATEWAY_ERRORS = new Set([502, 503, 504])
 
 let onSessionExpired: (() => void) | null = null
 
@@ -57,11 +60,29 @@ export async function api<T = void>(path: string, { method = 'GET', body }: Opti
 
   if (!response.ok) {
     const { message, campos } = (data ?? {}) as { message?: string; campos?: InvalidField[] }
+    if (!message && GATEWAY_ERRORS.has(response.status)) throw new ApiError(response.status, UNAVAILABLE)
     // No login, 401 é senha errada, não sessão vencida.
     if (response.status === 401 && path !== '/auth/login') onSessionExpired?.()
     throw new ApiError(response.status, message ?? UNEXPECTED, campos)
   }
   return data as T
+}
+
+/**
+ * Separa os motivos da API por campo do formulário. `names` liga o nome do campo na API ao do
+ * formulário, como `{ nome: 'name' }`. O que não tem campo no formulário vai para a mensagem geral.
+ */
+export function errorsByField<F extends string>(error: unknown, names: Partial<Record<string, F>>) {
+  const fields: Partial<Record<F, string>> = {}
+  const general: string[] = []
+  const invalid = error instanceof ApiError ? error.fields : []
+  for (const { campo, mensagem } of invalid) {
+    const name = names[campo]
+    if (name && !fields[name]) fields[name] = mensagem
+    else if (!name) general.push(mensagem)
+  }
+  if (invalid.length === 0) general.push(errorMessage(error))
+  return { fields, general: general.join(' ') }
 }
 
 /** O que mostrar à pessoa: o motivo de cada campo recusado, ou a mensagem geral. */

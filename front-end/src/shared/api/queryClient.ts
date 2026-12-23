@@ -8,7 +8,10 @@ export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        retry: (failures, error) => !isFinal(error) && failures < 2,
+        // Uma nova tentativa, um segundo depois, cobre uma falha passageira da rede. Se ela também
+        // falhar, a tela mostra o erro e o botão "Tentar de novo".
+        retry: (failures, error) => !isFinal(error) && failures < 1,
+        retryDelay: 1000,
         // Por alguns segundos, voltar a uma tela não pede os dados de novo.
         staleTime: 10_000,
       },

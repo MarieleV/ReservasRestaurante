@@ -7,7 +7,8 @@ import {
 } from '@/modules/reservation/api'
 import { errorMessage } from '@/shared/api/http'
 import { ErrorMessage, inputCls } from '@/shared/components/form'
-import { ListStatus, Pagination, SearchBox, useDebounced } from '@/shared/components/listing'
+import { afterSuccess, ListStatus, Pagination, SearchBox, useDebounced } from '@/shared/components/listing'
+import { useToast } from '@/shared/components/toastContext'
 import { Button, StatusBadge } from '@/shared/components/ui'
 import type { Reservation, ReservationStatus } from '@/shared/types'
 import { formatLongDate, plural, todayStr } from '@/shared/utils'
@@ -75,7 +76,7 @@ export function ReservationsPanel() {
         ))}
       </div>
 
-      <ListStatus pending={list.isPending} error={list.error} />
+      <ListStatus pending={list.isPending} error={list.error} onRetry={() => void list.refetch()} what="as reservas" />
       {list.isSuccess && days.length === 0 && (
         <p className="text-lg">Nenhuma reserva {date ? 'neste dia' : 'encontrada'} com esses filtros.</p>
       )}
@@ -135,6 +136,8 @@ function ReservationItem({ reservation: r }: { reservation: Reservation }) {
   const confirm = useConfirmReservation()
   const cancel = useCancelReservation()
   const busy = confirm.isPending || cancel.isPending
+  const notify = useToast()
+  const done = (what: string) => () => notify(`Reserva de ${r.clientName}, às ${r.time}, ${what}.`)
   const failure = confirm.error ?? cancel.error
 
   return (
@@ -153,11 +156,21 @@ function ReservationItem({ reservation: r }: { reservation: Reservation }) {
       {r.status !== 'cancelled' && (
         <div className="col-span-full lg:col-span-1 flex gap-2 lg:justify-end">
           {r.status === 'pending' && (
-            <Button size="sm" variant="success" disabled={busy} onClick={() => confirm.mutate(r.id)}>
+            <Button
+              size="sm"
+              variant="success"
+              disabled={busy}
+              onClick={() => afterSuccess(confirm.mutateAsync(r.id), done('confirmada'))}
+            >
               Confirmar
             </Button>
           )}
-          <Button size="sm" variant="quiet" disabled={busy} onClick={() => cancel.mutate(r.id)}>
+          <Button
+            size="sm"
+            variant="quiet"
+            disabled={busy}
+            onClick={() => afterSuccess(cancel.mutateAsync(r.id), done('cancelada'))}
+          >
             Cancelar reserva
           </Button>
         </div>

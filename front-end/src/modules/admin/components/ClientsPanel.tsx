@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { errorMessage } from '@/shared/api/http'
 import { ErrorMessage } from '@/shared/components/form'
-import { ListStatus, Pagination, SearchBox, useDebounced } from '@/shared/components/listing'
+import { afterSuccess, ListStatus, Pagination, SearchBox, useDebounced } from '@/shared/components/listing'
+import { useToast } from '@/shared/components/toastContext'
 import { Button } from '@/shared/components/ui'
 import type { Client } from '@/shared/types'
 import { formatCpf, formatDate, formatPhone, plural, restaurantDateTime } from '@/shared/utils'
@@ -33,7 +34,7 @@ export function ClientsPanel() {
         />
       </div>
 
-      <ListStatus pending={list.isPending} error={list.error} />
+      <ListStatus pending={list.isPending} error={list.error} onRetry={() => void list.refetch()} what="os clientes" />
       {list.isSuccess && clients.length === 0 && (
         <p className="text-lg">
           {settledSearch ? 'Nenhum cliente encontrado.' : 'Os clientes aparecem aqui quando criam uma conta.'}
@@ -55,6 +56,7 @@ export function ClientsPanel() {
 function ClientItem({ client: c }: { client: Client }) {
   const [confirming, setConfirming] = useState(false)
   const remove = useDeleteClient()
+  const notify = useToast()
 
   return (
     <li className="py-5 grid lg:grid-cols-[1.2fr_1.2fr_1fr_4rem] gap-x-6 gap-y-2 items-center">
@@ -73,7 +75,12 @@ function ClientItem({ client: c }: { client: Client }) {
       {confirming ? (
         <div role="alert" className="col-span-full flex flex-wrap items-center gap-3">
           <p className="font-medium">Excluir {c.name} e todas as suas reservas?</p>
-          <Button size="sm" variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(c.id)}>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={remove.isPending}
+            onClick={() => afterSuccess(remove.mutateAsync(c.id), () => notify(`Cadastro de ${c.name} excluído.`))}
+          >
             Excluir
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setConfirming(false)}>
