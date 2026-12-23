@@ -150,6 +150,8 @@ Todo erro devolve `message`. Quando há dados inválidos, a resposta 400 traz ta
 }
 ```
 
+Um 409 também traz `campos` quando um campo causa o conflito: `email` ou `cpf` já em uso no cadastro, e `dataHora` quando o horário lota ou o cliente já tem reserva no dia. Assim a interface mostra o motivo ao lado do campo certo.
+
 ## Logs e saúde
 
 Os logs saem em JSON, uma linha por requisição. Cada resposta traz o cabeçalho `X-Request-Id`, o mesmo identificador que aparece no log. Senha, CPF, token e cookies nunca são registrados.

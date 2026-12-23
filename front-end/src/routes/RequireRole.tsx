@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { homeOf, useAuth, type Account, type Role } from '@/modules/auth/authContext'
+import { ErrorMessage } from '@/shared/components/form'
+import { Button } from '@/shared/components/ui'
 
 /** Enquanto a API confere a sessão. Sem isto, um F5 mostraria o login por um instante. */
 export function LoadingScreen() {
@@ -9,6 +11,19 @@ export function LoadingScreen() {
       <p role="status" className="text-lg text-ink/80">
         Carregando…
       </p>
+    </main>
+  )
+}
+
+/** A API não respondeu ao conferir a sessão. */
+export function UnreachableScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <main className="min-h-screen grid place-items-center px-5">
+      <div className="max-w-md space-y-5">
+        <h1 className="text-3xl font-bold tracking-tight">Não conseguimos abrir o Nobre</h1>
+        <ErrorMessage>{message}</ErrorMessage>
+        <Button onClick={onRetry}>Tentar de novo</Button>
+      </div>
     </main>
   )
 }
@@ -25,7 +40,7 @@ interface RequireRoleProps {
 export function RequireRole({ role, children }: RequireRoleProps) {
   const { state } = useAuth()
   if (state.status === 'loading') return <LoadingScreen />
-  if (state.status === 'anonymous') return <Navigate to="/" replace />
+  if (state.status !== 'authenticated') return <Navigate to="/" replace />
   if (state.account.role !== role) return <Navigate to={homeOf(state.account.role)} replace />
   return children(state.account)
 }

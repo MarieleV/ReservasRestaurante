@@ -20,6 +20,7 @@
   --animate-count: count 280ms ease-out;
   --animate-stamp: stamp 380ms var(--ease-settle);
   --animate-nudge: nudge 320ms ease-out;
+  --animate-toast: toast 260ms ease-out;
 
   @keyframes place {
     from {
@@ -47,6 +48,13 @@
       opacity: 0;
       scale: 1.7;
       rotate: -8deg;
+    }
+  }
+
+  @keyframes toast {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
     }
   }
 

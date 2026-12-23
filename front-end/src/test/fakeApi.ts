@@ -82,6 +82,11 @@ export function createFakeApi() {
   ]
   const reservations: FakeReservation[] = []
   const requests: string[] = []
+  /** A rede caiu: nenhum pedido chega à API. */
+  const network = { offline: false, failures: [] as string[] }
+
+  const conflict = (message: string, campo?: string) =>
+    json(409, campo ? { message, campos: [{ campo, mensagem: message }] } : { message })
 
   const json = (status: number, data: unknown) =>
     new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
@@ -186,7 +191,7 @@ export function createFakeApi() {
       if (admin) return json(403, { message: 'Só clientes podem fazer reservas.' })
       const dataHora = body.dataHora ?? ''
       const erro = conflito(me.id, dataHora)
-      if (erro) return json(409, { message: erro })
+      if (erro) return conflict(erro, 'dataHora')
       const nova = addReservation({ clienteId: me.id, data: diaDe(dataHora), horario: '00:00' })
       Object.assign(nova, {
         dataHora,
@@ -207,7 +212,7 @@ export function createFakeApi() {
       if (body.status === 'confirmada' && !admin) return json(403, { message: 'Só a equipe confirma reservas.' })
       if (body.dataHora) {
         const erro = conflito(reservation.clienteId, body.dataHora, reservation.id)
-        if (erro) return json(409, { message: erro })
+        if (erro) return conflict(erro, 'dataHora')
       }
       Object.assign(reservation, body)
       return empty()
@@ -260,6 +265,13 @@ export function createFakeApi() {
       const method = init.method ?? 'GET'
       const body = init.body ? JSON.parse(String(init.body)) : undefined
       requests.push(`${method} ${path}${url.search}`)
+      if (network.offline) throw new TypeError('Failed to fetch')
+      // Uma falha interna da API, uma vez, no pedido que começa assim.
+      const failure = network.failures.findIndex(prefix => `${method} ${path}`.startsWith(prefix))
+      if (failure >= 0) {
+        network.failures.splice(failure, 1)
+        return json(500, { message: 'Erro interno. Tente novamente mais tarde.' })
+      }
 
       if (path === '/api/auth/login' && method === 'POST') {
         const user = users.find(u => u.email === body.email.toLowerCase() && u.senha === body.senha)
@@ -273,7 +285,8 @@ export function createFakeApi() {
       }
       if (path === '/api/clientes' && method === 'POST') {
         if (users.some(u => u.email === body.email.toLowerCase()))
-          return json(409, { message: 'Este e-mail já está em uso.' })
+          return conflict('Este e-mail já está em uso.', 'email')
+        if (users.some(u => u.cpf === body.cpf.replace(/\D/g, ''))) return conflict('Este CPF já está em uso.', 'cpf')
         const user = addClient(body.nome, body.email.toLowerCase(), body.cpf.replace(/\D/g, ''))
         Object.assign(user, { telefone: body.telefone.replace(/\D/g, ''), senha: body.senha })
         return json(201, { id: user.id })
@@ -311,5 +324,21 @@ export function createFakeApi() {
   }
 
   const first = browser()
-  return { ...first, browser, requests, users, reservations, addClient, addReservation }
+  return {
+    ...first,
+    browser,
+    requests,
+    users,
+    reservations,
+    addClient,
+    addReservation,
+    /** Liga ou desliga a rede. */
+    setOffline: (offline: boolean) => {
+      network.offline = offline
+    },
+    /** O próximo pedido que começa com `prefix`, como "POST /api/reservas", recebe um erro 500. */
+    failNext: (prefix: string) => {
+      network.failures.push(prefix)
+    },
+  }
 }

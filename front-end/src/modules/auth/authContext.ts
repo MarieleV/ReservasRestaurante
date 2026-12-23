@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { ActionError, RegisterInput } from '@/shared/types'
+import type { ActionError, FormFailure, RegisterInput } from '@/shared/types'
 
 export type Role = 'admin' | 'client'
 
@@ -12,15 +12,21 @@ export interface Account {
 }
 
 export type AuthState =
-  { status: 'loading' } | { status: 'anonymous'; notice?: string } | { status: 'authenticated'; account: Account }
+  | { status: 'loading' }
+  | { status: 'anonymous'; notice?: string }
+  | { status: 'authenticated'; account: Account }
+  /** A API não respondeu ao conferir a sessão: não dá para saber se há uma. */
+  | { status: 'unreachable'; message: string }
 
 export interface Auth {
   state: AuthState
   login: (email: string, password: string) => Promise<ActionError>
-  register: (data: RegisterInput) => Promise<ActionError>
+  register: (data: RegisterInput) => Promise<FormFailure<keyof RegisterInput> | null>
   logout: () => Promise<void>
   /** Depois de editar o perfil, para o cabeçalho mostrar o nome novo. */
   rename: (name: string) => void
+  /** Confere a sessão de novo, depois de a API não responder. */
+  retry: () => void
 }
 
 export const AuthContext = createContext<Auth | null>(null)
