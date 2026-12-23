@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/MarieleV/ReservasRestaurante/actions/workflows/ci.yml"><img src="https://github.com/MarieleV/ReservasRestaurante/actions/workflows/ci.yml/badge.svg?branch=develop" alt="Situação do CI" /></a>
+  <a href="https://github.com/MarieleV/ReservasRestaurante/actions/workflows/dados.yml"><img src="https://github.com/MarieleV/ReservasRestaurante/actions/workflows/dados.yml/badge.svg?branch=develop" alt="Situação do pipeline de dados" /></a>
   <img src="https://img.shields.io/badge/status-em%20desenvolvimento-475569" alt="Status: em desenvolvimento" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-334155" alt="Licença MIT" /></a>
 </p>
@@ -107,6 +108,8 @@ A API responde em `http://localhost:3000/api`, com a documentação interativa e
 ### Testes
 
 Rode `npm run check` em `front-end` ou `back-end`. São as mesmas verificações do CI. Os testes do back-end usam um PostgreSQL real, então o banco precisa estar no ar.
+
+O pipeline de dados tem um workflow próprio, que roda quando `dados/` ou as migrations mudam: veja os [testes de dados](dados/README.md#testes).
 
 ### Dados
 
