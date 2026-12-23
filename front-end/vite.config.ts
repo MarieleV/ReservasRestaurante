@@ -12,8 +12,7 @@ export default defineConfig({
   },
   server: {
     // A API, na mesma origem da página: o cookie de sessão é SameSite=Strict e vale só em /api.
-    // Com a barra no fim: '/api' sozinho também desvia caminhos internos do Vitest, e os testes não rodam.
-    proxy: { '/api/': 'http://localhost:3000' },
+    proxy: { '/api': 'http://localhost:3000' },
   },
   test: {
     environment: 'jsdom',

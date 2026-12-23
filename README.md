@@ -20,20 +20,20 @@
 </p>
 
 > [!NOTE]
-> **A integração do front-end com a API está em andamento.** O login, o cadastro, a sessão e o perfil já usam a API. As reservas e o painel do administrador ainda usam dados de exemplo salvos no navegador (`localStorage`). A API ainda está em construção e deve ser usada somente em ambiente local.
+> **O projeto ainda está em construção.** Todas as telas já usam a API, e nenhum dado fica salvo no navegador. Os testes de ponta a ponta e o deploy ainda estão por vir, então use a API somente em ambiente local.
 
 ## Funcionalidades
 
 Disponíveis na interface:
 
-| Cliente                                 | Administrador                  |
-| --------------------------------------- | ------------------------------ |
-| Criar conta, editar e excluir o perfil  | Ver todas as reservas          |
-| Reservar com data, horário e nº pessoas | Confirmar ou cancelar reservas |
-| Editar ou cancelar uma reserva          | Ver e excluir clientes         |
-| Acompanhar o status de cada reserva     |                                |
+| Cliente                                        | Administrador                                         |
+| ---------------------------------------------- | ----------------------------------------------------- |
+| Criar conta, editar e excluir o perfil         | Ver as reservas por dia, com atualização a cada 30 s  |
+| Reservar escolhendo só entre horários com vaga | Buscar reservas pelo cliente e filtrar pela situação  |
+| Editar ou cancelar uma reserva                 | Confirmar ou cancelar reservas                        |
+| Acompanhar o status de cada reserva            | Buscar clientes por nome, e-mail ou CPF, e excluí-los |
 
-Regras aplicadas pela interface:
+Regras, conferidas pela API em cada pedido:
 
 - Atendimento de segunda a sexta, das 12:00 às 14:30 e das 19:00 às 22:00, a cada 30 minutos
 - Até 20 pessoas por reserva e 15 reservas por horário
@@ -43,7 +43,7 @@ Regras aplicadas pela interface:
 
 | Camada             | Tecnologias                                                               |
 | ------------------ | ------------------------------------------------------------------------- |
-| **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS e React Router                   |
+| **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS, React Router e TanStack Query   |
 | **Back-end**       | Node.js, Express 5, TypeScript, Zod e Pino                                |
 | **Banco de dados** | PostgreSQL 17, com migrations em SQL (node-pg-migrate)                    |
 | **Dados**          | Python, Parquet (PyArrow), dbt, DuckDB, Airflow, Streamlit, pytest e Ruff |
@@ -105,7 +105,7 @@ Abra `http://localhost:5173` e entre com uma das contas fictícias que o `npm ru
 | Administrador | `admin@nobre.com` | `admin123` |
 | Cliente       | `ana@email.com`   | `123456`   |
 
-O Vite repassa `/api` para a API, então a página e a API ficam na mesma origem. A sessão fica num cookie HttpOnly, que o JavaScript da página não lê, e nada da autenticação vai para o `localStorage`. As reservas e o painel do administrador ainda usam dados de exemplo salvos no navegador.
+O Vite repassa `/api` para a API, então a página e a API ficam na mesma origem. A sessão fica num cookie HttpOnly, que o JavaScript da página não lê, e nada da autenticação vai para o `localStorage`. Uma reserva feita como cliente aparece no painel do administrador aberto em outro navegador.
 
 ### Testes
 
@@ -125,8 +125,7 @@ O projeto é um **monolito modular**: uma única API, com o código separado por
 
 ```mermaid
 flowchart LR
-    Front["Front-end<br/>React"] -- "conta e sessão" --> API["API<br/>Express"]
-    Front -. "reservas, até a integração" .-> Local[("localStorage")]
+    Front["Front-end<br/>React"] -- "/api, com o cookie de sessão" --> API["API<br/>Express"]
     API --> Banco[("PostgreSQL")]
 ```
 
@@ -199,7 +198,7 @@ Estes são os requisitos definidos para o sistema completo. Nem todos foram conc
 
 ## Próximos passos
 
-1. **Integração:** interface ligada à API e testes de ponta a ponta
+1. **Integração:** formulários, acessibilidade no celular e testes de ponta a ponta
 2. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático
 
 O planejamento detalhado está nos [marcos do projeto](https://github.com/MarieleV/ReservasRestaurante/milestones).

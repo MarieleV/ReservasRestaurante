@@ -1,5 +1,6 @@
 import db from '../../config/db.ts';
 import type { Conexao } from '../../config/transacao.ts';
+import { contendo } from '../../validation/busca.ts';
 import { limiteEDeslocamento, type Pagina } from '../../validation/paginacao.ts';
 import type { Papel } from '../auth/usuarioAutenticado.ts';
 import { FUSO_RESTAURANTE } from './reservaRegras.ts';
@@ -49,7 +50,10 @@ const FILTROS_DA_LISTA = `
   WHERE ($1::int IS NULL OR r.cliente_id = $1)
     AND ($2::date IS NULL OR (r.data_hora >= $2::date::timestamp AT TIME ZONE $3
                               AND r.data_hora < ($2::date + 1)::timestamp AT TIME ZONE $3))
-    AND ($4::text IS NULL OR r.status = $4)`;
+    AND ($4::text IS NULL OR r.status = $4)
+    AND ($5::text IS NULL OR EXISTS (
+      SELECT 1 FROM clientes cb JOIN usuarios ub ON ub.id = cb.usuario_id
+      WHERE cb.id = r.cliente_id AND (ub.nome ILIKE $5 OR ub.email ILIKE $5)))`;
 
 export interface OcupacaoDoHorario {
   horario: string;
@@ -70,8 +74,17 @@ const reservaRepository = {
    * Em ordem de data; o id desempata, para nenhuma reserva aparecer em duas páginas.
    * A página é escolhida antes de buscar os nomes: assim o OFFSET não busca o nome das reservas que pula.
    */
-  async listar(alcance: Alcance, { data, status, ...paginacao }: FiltroReservas): Promise<Pagina<ReservaResumo>> {
-    const filtros = [filtroDeCliente(alcance), data ?? null, FUSO_RESTAURANTE, status ?? null];
+  async listar(
+    alcance: Alcance,
+    { data, status, busca, ...paginacao }: FiltroReservas,
+  ): Promise<Pagina<ReservaResumo>> {
+    const filtros = [
+      filtroDeCliente(alcance),
+      data ?? null,
+      FUSO_RESTAURANTE,
+      status ?? null,
+      busca ? contendo(busca) : null,
+    ];
     const [itens, contagem] = await Promise.all([
       db.query<ReservaResumo>(
         `SELECT p.id, p.numero_pessoas AS "numeroPessoas", p.data_hora AS "dataHora", p.status, p.observacoes,
@@ -80,7 +93,7 @@ const reservaRepository = {
            SELECT r.id, r.cliente_id, r.numero_pessoas, r.data_hora, r.status, r.observacoes
            ${FILTROS_DA_LISTA}
            ORDER BY r.data_hora, r.id
-           LIMIT $5 OFFSET $6
+           LIMIT $6 OFFSET $7
          ) AS p
          JOIN clientes c ON c.id = p.cliente_id
          JOIN usuarios u ON u.id = c.usuario_id

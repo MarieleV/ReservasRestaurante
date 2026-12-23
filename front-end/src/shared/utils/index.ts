@@ -1,10 +1,26 @@
-export function load<T>(key: string, fallback: T): T {
-  try {
-    const v = localStorage.getItem(key)
-    return v ? (JSON.parse(v) as T) : fallback
-  } catch {
-    return fallback
-  }
+import { RESTAURANT_TIME_ZONE } from '@/shared/constants'
+
+/** Onde versões anteriores guardavam dados de exemplo no navegador, inclusive senhas. Hoje tudo vem da API. */
+const OLD_LOCAL_KEYS = ['nobre_clients', 'nobre_reservations', 'nobre_clientes_exemplo']
+
+export function forgetOldLocalData() {
+  for (const key of OLD_LOCAL_KEYS) localStorage.removeItem(key)
+}
+
+const DATE_TIME_PARTS = new Intl.DateTimeFormat('en-CA', {
+  timeZone: RESTAURANT_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** Um instante da API ("2027-03-10T23:30:00.000Z") no calendário do restaurante: { date: "2027-03-10", time: "20:30" }. */
+export function restaurantDateTime(instant: string) {
+  const part = Object.fromEntries(DATE_TIME_PARTS.formatToParts(new Date(instant)).map(p => [p.type, p.value]))
+  return { date: `${part.year}-${part.month}-${part.day}`, time: `${part.hour}:${part.minute}` }
 }
 
 export function formatDate(d: string) {
@@ -16,7 +32,7 @@ export function formatDate(d: string) {
 /** Data de hoje (AAAA-MM-DD) no fuso do restaurante. Em UTC, o dia viraria às 21h. */
 export function todayStr() {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: RESTAURANT_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
