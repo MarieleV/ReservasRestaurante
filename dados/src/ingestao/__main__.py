@@ -6,10 +6,10 @@ import argparse
 import logging
 import os
 import sys
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
-from .execucao import JANELA_PADRAO, ingerir
+from .execucao import JANELA_PADRAO, ingerir, periodo_local
 from .lago import Lago
 from .tabelas import Pseudonimo
 
@@ -28,7 +28,27 @@ def main(argv: list[str] | None = None) -> int:
         default=int(JANELA_PADRAO.total_seconds() // 60),
         help="quanto reler antes da marca d'água, para pegar linhas confirmadas com atraso",
     )
+    parser.add_argument(
+        "--reprocessar-desde",
+        type=date.fromisoformat,
+        metavar="AAAA-MM-DD",
+        help="reprocessa as linhas alteradas a partir deste dia, gravando só as que faltam no lago",
+    )
+    parser.add_argument(
+        "--reprocessar-ate",
+        type=date.fromisoformat,
+        metavar="AAAA-MM-DD",
+        help="último dia do reprocessamento (padrão: o mesmo dia do início)",
+    )
     args = parser.parse_args(argv)
+    if args.reprocessar_ate and not args.reprocessar_desde:
+        parser.error("--reprocessar-ate exige --reprocessar-desde")
+    periodo = None
+    if args.reprocessar_desde:
+        try:
+            periodo = periodo_local(args.reprocessar_desde, args.reprocessar_ate or args.reprocessar_desde)
+        except ValueError as erro:
+            parser.error(str(erro))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     chave = os.environ.get(VARIAVEL_DA_CHAVE)
@@ -41,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         print(erro, file=sys.stderr)
         return 2
 
-    resultado = ingerir(args.banco, Lago(args.lago), pseudonimo, timedelta(minutes=args.janela_minutos))
+    resultado = ingerir(args.banco, Lago(args.lago), pseudonimo, timedelta(minutes=args.janela_minutos), periodo)
     for tabela, numeros in resultado.tabelas.items():
         print(f"{tabela}: {numeros['lidas']} lidas, {numeros['gravadas']} gravadas")
     if resultado.exclusoes:

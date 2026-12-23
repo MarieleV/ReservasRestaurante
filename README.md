@@ -110,7 +110,7 @@ Rode `npm run check` em `front-end` ou `back-end`. São as mesmas verificações
 
 ### Dados
 
-Para ter dois anos de reservas fictícias no banco local e copiá-las para Parquet, siga o guia de [dados](dados/README.md).
+Para ter dois anos de reservas fictícias no banco local, copiá-las para Parquet, montar o modelo dimensional e orquestrar tudo com o Airflow, siga o guia de [dados](dados/README.md).
 
 Todos os comandos estão nos guias do [front-end](front-end/README.md), do [back-end](back-end/README.md) e de [dados](dados/README.md).
 

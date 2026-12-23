@@ -19,7 +19,8 @@ UTC = pa.timestamp("us", tz="UTC")
 class Tabela:
     nome: str
     consulta: str
-    """SELECT com o filtro `%(desde)s` na coluna da marca d'água. Com `desde` nulo, lê tudo."""
+    """SELECT com os filtros `%(desde)s` (exclusivo) e `%(ate)s` (exclusivo) na coluna da marca d'água.
+    Nulos, não filtram."""
     marca: str
     """Coluna que diz quando a linha mudou. A marca d'água é o maior valor já lido."""
     chave: tuple[str, ...]
@@ -32,7 +33,8 @@ CLIENTES = Tabela(
     consulta="""
         SELECT id AS cliente_id, criado_em, atualizado_em
         FROM clientes
-        WHERE %(desde)s::timestamptz IS NULL OR atualizado_em > %(desde)s
+        WHERE (%(desde)s::timestamptz IS NULL OR atualizado_em > %(desde)s)
+            AND (%(ate)s::timestamptz IS NULL OR atualizado_em < %(ate)s)
         ORDER BY atualizado_em, id""",
     marca="atualizado_em",
     chave=("cliente_chave", "atualizado_em"),
@@ -44,7 +46,8 @@ RESERVAS = Tabela(
     consulta="""
         SELECT id, cliente_id, numero_pessoas, data_hora, status, criado_em, atualizado_em
         FROM reservas
-        WHERE %(desde)s::timestamptz IS NULL OR atualizado_em > %(desde)s
+        WHERE (%(desde)s::timestamptz IS NULL OR atualizado_em > %(desde)s)
+            AND (%(ate)s::timestamptz IS NULL OR atualizado_em < %(ate)s)
         ORDER BY atualizado_em, id""",
     marca="atualizado_em",
     chave=("id", "atualizado_em"),
@@ -68,7 +71,8 @@ EVENTOS = Tabela(
         SELECT e.id, e.reserva_id, r.cliente_id, e.status_anterior, e.status_novo, e.autor, e.ocorrido_em
         FROM reservas_eventos e
         JOIN reservas r ON r.id = e.reserva_id
-        WHERE %(desde)s::timestamptz IS NULL OR e.ocorrido_em > %(desde)s
+        WHERE (%(desde)s::timestamptz IS NULL OR e.ocorrido_em > %(desde)s)
+            AND (%(ate)s::timestamptz IS NULL OR e.ocorrido_em < %(ate)s)
         ORDER BY e.ocorrido_em, e.id""",
     marca="ocorrido_em",
     chave=("id",),
