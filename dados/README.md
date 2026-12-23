@@ -280,6 +280,10 @@ ruff format --check .
 pytest
 ```
 
+No CI, o workflow [Dados](../.github/workflows/dados.yml) roda essas verificações e depois uma amostra pelo mesmo caminho do uso real: cria o esquema com as migrations da API (`npm run db:migrate`), gera três meses de dados, ingere e roda o `dbt build`. A quantidade de linhas de cada tabela final aparece no resumo da execução.
+
+Ele roda só quando muda algo que o pipeline lê: a pasta `dados/` ou `back-end/migrations/`. Assim, uma migration que quebra o pipeline, como renomear uma coluna que a ingestão lê, deixa o CI vermelho no próprio PR.
+
 Os testes do gerador conferem:
 
 - as regras de reserva em todos os momentos, reproduzindo os acontecimentos em ordem;
