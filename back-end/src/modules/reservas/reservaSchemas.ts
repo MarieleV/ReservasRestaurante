@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { busca } from '../../validation/busca.ts';
 import { paginacaoSchema } from '../../validation/paginacao.ts';
 import { MAXIMO_PESSOAS } from './reservaRegras.ts';
 import { STATUS_RESERVA } from './reservaRepository.ts';
@@ -43,7 +44,8 @@ export const alteracaoReservaSchema = z
     error: 'Informe ao menos um campo para atualizar.',
   });
 
-export const filtroReservasSchema = paginacaoSchema.extend({ data: dia.optional(), status: status.optional() });
+/** `busca` procura no nome e no e-mail de quem reservou. */
+export const filtroReservasSchema = paginacaoSchema.extend({ data: dia.optional(), status: status.optional(), busca });
 
 export const disponibilidadeSchema = z.object({ data: dia });
 

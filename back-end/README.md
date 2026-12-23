@@ -97,12 +97,13 @@ A capacidade e a duplicidade são garantidas mesmo com pedidos simultâneos. O [
 { "itens": [], "pagina": 1, "porPagina": 20, "total": 0 }
 ```
 
-| Parâmetro   | Padrão | Valores                                                 |
-| ----------- | ------ | ------------------------------------------------------- |
-| `pagina`    | 1      | A partir de 1                                           |
-| `porPagina` | 20     | De 1 a 100                                              |
-| `data`      | Todas  | Só em reservas. Um dia, como `2027-03-03`               |
-| `status`    | Todos  | Só em reservas. `pendente`, `confirmada` ou `cancelada` |
+| Parâmetro   | Padrão  | Valores                                                                                                                                 |
+| ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pagina`    | 1       | A partir de 1                                                                                                                           |
+| `porPagina` | 20      | De 1 a 100                                                                                                                              |
+| `data`      | Todas   | Só em reservas. Um dia, como `2027-03-03`                                                                                               |
+| `status`    | Todos   | Só em reservas. `pendente`, `confirmada` ou `cancelada`                                                                                 |
+| `busca`     | Nenhuma | Em reservas, o nome ou o e-mail de quem reservou. Em clientes, também os números do CPF. Até 100 caracteres, sem diferenciar maiúsculas |
 
 As reservas vêm em ordem de data e horário. O dia é o do calendário do restaurante: uma reserva às 22:00 pertence ao dia dela, mesmo já sendo o dia seguinte em UTC.
 
