@@ -41,6 +41,14 @@ As reservas e os clientes vêm da API pelo [TanStack Query](https://tanstack.com
 - Ao entrar, sair ou perder a sessão, o cache é apagado: a próxima conta não vê nada da anterior.
 - As datas da API chegam em UTC e são mostradas no fuso do restaurante, `America/Sao_Paulo`.
 
+## Formulários, erros e avisos
+
+- **Erro ao lado do campo:** o que dá para conferir antes de enviar é conferido na hora. O que só a API sabe, como e-mail em uso ou horário lotado, chega em `campos` e vai para o campo certo (`errorsByField`, em `src/shared/api/http.ts`). O campo fica com `aria-invalid`, a mensagem é ligada a ele por `aria-describedby`, e o foco vai para o primeiro campo com erro.
+- **Máscaras:** CPF e telefone se formatam enquanto se digita. A API recebe e guarda só os números.
+- **Falhas da API:** uma falha de rede, ou um 5xx, ganha uma nova tentativa automática um segundo depois. Se ela também falhar, a tela explica o que houve e mostra o botão "Tentar de novo". Um 4xx é resposta definitiva e não é repetido.
+- **API fora do ar ao abrir:** só um 401 quer dizer "sem sessão". Com a API fora do ar, a página mostra o erro e oferece uma nova tentativa, em vez de levar ao login como se a pessoa tivesse saído.
+- **Avisos:** reservar, alterar, cancelar, confirmar, excluir, salvar o perfil e criar a conta mostram um aviso no canto da tela (`src/shared/components/Toaster.tsx`), anunciado por leitores de tela sem tirar o foco do lugar.
+
 ## Testes
 
-Os testes trocam o `fetch` por uma API falsa em memória (`src/test/fakeApi.ts`). Os dados ficam num servidor só, e cada navegador tem a própria sessão. Assim os testes conferem o login, o F5, a sessão vencida e os papéis, e também que uma reserva feita pelo cliente aparece para o administrador em outro navegador, sem subir o back-end.
+Os testes trocam o `fetch` por uma API falsa em memória (`src/test/fakeApi.ts`). Os dados ficam num servidor só, e cada navegador tem a própria sessão. A API falsa também simula a rede fora do ar e erros 500. Assim os testes conferem o login, o F5, a sessão vencida, os papéis, que uma reserva feita pelo cliente aparece para o administrador em outro navegador, e que cada falha mostra o motivo e deixa tentar de novo, sem subir o back-end.

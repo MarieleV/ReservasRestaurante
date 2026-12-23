@@ -8,15 +8,19 @@ import { RegisterPage } from '@/modules/auth/pages/RegisterPage'
 import { ClientDashboard } from '@/modules/client/pages/ClientDashboard'
 import { ReservationFormPage } from '@/modules/reservation/pages/ReservationFormPage'
 import type { Reservation } from '@/shared/types'
-import { LoadingScreen, RequireRole } from './RequireRole'
+import { useToast } from '@/shared/components/toastContext'
+import { LoadingScreen, RequireRole, UnreachableScreen } from './RequireRole'
 import { useAnimatedNavigate } from './useAnimatedNavigate'
 
 export function AppRoutes() {
   const navigate = useAnimatedNavigate()
   const auth = useAuth()
+  const notify = useToast()
   const [editing, setEditing] = useState<Reservation | null>(null)
 
   if (auth.state.status === 'loading') return <LoadingScreen />
+  if (auth.state.status === 'unreachable')
+    return <UnreachableScreen message={auth.state.message} onRetry={auth.retry} />
   const account = auth.state.status === 'authenticated' ? auth.state.account : null
   // Quem já entrou não vê o login nem o cadastro: vai para a própria área.
   const guestOnly = (page: ReactNode) => (account ? <Navigate to={homeOf(account.role)} replace /> : page)
@@ -54,7 +58,10 @@ export function AppRoutes() {
                   navigate('/client/edit-reservation')
                 }}
                 onProfileSaved={auth.rename}
-                onAccountDeleted={() => void auth.logout()}
+                onAccountDeleted={() => {
+                  notify('Sua conta foi excluída.')
+                  void auth.logout()
+                }}
                 onLogout={() => void auth.logout()}
               />
             )}

@@ -48,3 +48,9 @@ export type ReservationInput = Pick<Reservation, 'date' | 'time' | 'guests' | 'n
 
 /** Mensagem de erro para exibir ao usuário, ou `null` quando a operação deu certo. */
 export type ActionError = string | null
+
+/** Por que um formulário foi recusado: o motivo de cada campo e o que não é de um campo só. */
+export interface FormFailure<F extends string> {
+  fields: Partial<Record<F, string>>
+  general: string
+}

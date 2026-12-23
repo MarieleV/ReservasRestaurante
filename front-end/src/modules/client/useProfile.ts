@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import { api, errorMessage } from '@/shared/api/http'
-import type { ActionError, Profile, ProfileInput } from '@/shared/types'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '@/shared/api/http'
+import type { Profile, ProfileInput } from '@/shared/types'
+import { onlyDigits } from '@/shared/utils'
 
 /** O usuário como a API devolve em /usuarios/:id. */
 interface ApiUser {
@@ -13,45 +14,28 @@ interface ApiUser {
 
 const toProfile = (u: ApiUser): Profile => ({ name: u.nome, email: u.email, phone: u.telefone ?? '', cpf: u.cpf ?? '' })
 
+const profileKey = (userId: number) => ['usuarios', userId] as const
+
 /** Os dados da conta conectada: ler, alterar e excluir, pela API. */
 export function useProfile(userId: number) {
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [loadError, setLoadError] = useState('')
+  const queryClient = useQueryClient()
+  const profile = useQuery({
+    queryKey: profileKey(userId),
+    queryFn: async () => toProfile(await api<ApiUser>(`/usuarios/${userId}`)),
+  })
 
-  useEffect(() => {
-    let active = true
-    api<ApiUser>(`/usuarios/${userId}`)
-      .then(user => active && setProfile(toProfile(user)))
-      .catch(error => active && setLoadError(errorMessage(error)))
-    return () => {
-      active = false
-    }
-  }, [userId])
-
-  const update = async (data: ProfileInput): Promise<ActionError> => {
-    if (!profile) return 'Seu perfil ainda está carregando.'
-    try {
-      await api(`/usuarios/${userId}`, {
+  const update = useMutation({
+    mutationFn: ({ data, email }: { data: ProfileInput; email: string }) =>
+      api(`/usuarios/${userId}`, {
         method: 'PUT',
         // A API pede o e-mail junto; ele não muda por aqui.
-        body: { nome: data.name, email: profile.email, telefone: data.phone.trim() || null },
-      })
-      // Lê de novo: a API guarda o telefone só com os números.
-      setProfile(toProfile(await api<ApiUser>(`/usuarios/${userId}`)))
-      return null
-    } catch (error) {
-      return errorMessage(error)
-    }
-  }
+        body: { nome: data.name.trim(), email, telefone: onlyDigits(data.phone) || null },
+      }),
+    // Lê de novo: a API guarda o telefone só com os números.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKey(userId) }),
+  })
 
-  const remove = async (): Promise<ActionError> => {
-    try {
-      await api(`/usuarios/${userId}`, { method: 'DELETE' })
-      return null
-    } catch (error) {
-      return errorMessage(error)
-    }
-  }
+  const remove = useMutation({ mutationFn: () => api(`/usuarios/${userId}`, { method: 'DELETE' }) })
 
-  return { profile, loadError, update, remove }
+  return { profile, update, remove }
 }

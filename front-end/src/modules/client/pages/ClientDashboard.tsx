@@ -5,11 +5,12 @@ import { ReservationActions } from '@/modules/reservation/components/Reservation
 import { ReservationRow } from '@/modules/reservation/components/ReservationRow'
 import { errorMessage } from '@/shared/api/http'
 import { ErrorMessage } from '@/shared/components/form'
-import { ListStatus } from '@/shared/components/listing'
+import { afterSuccess, ListStatus } from '@/shared/components/listing'
 import { TableSetting } from '@/shared/components/TableSetting'
+import { useToast } from '@/shared/components/toastContext'
 import { Button, Header } from '@/shared/components/ui'
 import type { Reservation } from '@/shared/types'
-import { todayStr } from '@/shared/utils'
+import { formatLongDate, todayStr } from '@/shared/utils'
 import { ProfilePanel } from '../components/ProfilePanel'
 
 type Tab = 'reservations' | 'profile'
@@ -41,6 +42,7 @@ export function ClientDashboard({
   const [tab, setTab] = useState<Tab>('reservations')
   const mine = useMyReservations()
   const cancel = useCancelReservation()
+  const notify = useToast()
   const reservations = mine.data ?? []
 
   const today = todayStr()
@@ -52,7 +54,10 @@ export function ClientDashboard({
   const actionsFor = (r: Reservation) => ({
     reservation: r,
     onEdit: () => onEditReservation(r),
-    onCancel: () => cancel.mutate(r.id),
+    onCancel: () =>
+      afterSuccess(cancel.mutateAsync(r.id), () =>
+        notify(`Reserva de ${formatLongDate(r.date)}, às ${r.time}, cancelada.`),
+      ),
     busy: cancel.isPending,
   })
 
@@ -62,7 +67,14 @@ export function ClientDashboard({
       <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
         {tab === 'profile' && <ProfilePanel userId={userId} onSaved={onProfileSaved} onDeleted={onAccountDeleted} />}
 
-        {tab === 'reservations' && !mine.isSuccess && <ListStatus pending={mine.isPending} error={mine.error} />}
+        {tab === 'reservations' && !mine.isSuccess && (
+          <ListStatus
+            pending={mine.isPending}
+            error={mine.error}
+            onRetry={() => void mine.refetch()}
+            what="suas reservas"
+          />
+        )}
 
         {tab === 'reservations' && mine.isSuccess && (
           <>

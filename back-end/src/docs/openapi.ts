@@ -47,7 +47,13 @@ const ERROS = {
     'Não existe, ou é de outra pessoa. Os dois casos respondem igual, para não revelar o que existe.',
     { message: 'Reserva não encontrada.' },
   ],
-  409: ['A ação conflita com uma regra.', { message: 'Este horário está lotado. Escolha outro horário.' }],
+  409: [
+    'A ação conflita com uma regra. Quando um campo causa o conflito, `campos` o indica.',
+    {
+      message: 'Este horário está lotado. Escolha outro horário.',
+      campos: [{ campo: 'dataHora', mensagem: 'Este horário está lotado. Escolha outro horário.' }],
+    },
+  ],
   429: ['Tentativas demais.', { message: 'Muitas tentativas de login. Aguarde e tente novamente.' }],
 } as const;
 

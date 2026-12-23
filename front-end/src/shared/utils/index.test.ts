@@ -1,5 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatCpf, formatDate, formatLongDate, formatPhone, plural, restaurantDateTime, todayStr } from '.'
+import {
+  formatCpf,
+  formatDate,
+  formatLongDate,
+  formatPhone,
+  maskCpf,
+  maskPhone,
+  plural,
+  restaurantDateTime,
+  todayStr,
+} from '.'
 
 const NBSP = '\u00a0'
 
@@ -24,6 +34,29 @@ describe('restaurantDateTime', () => {
     // 22h em São Paulo já é o dia seguinte em UTC.
     expect(restaurantDateTime('2027-03-11T01:00:00.000Z')).toEqual({ date: '2027-03-10', time: '22:00' })
   })
+})
+
+describe('máscaras', () => {
+  it.each([
+    ['5', '5'],
+    ['5299', '529.9'],
+    ['5299822', '529.982.2'],
+    ['5299822472', '529.982.247-2'],
+    ['52998224725999', '529.982.247-25'],
+    ['529.982.247-25', '529.982.247-25'],
+    ['abc', ''],
+  ])('CPF: %s vira %s', (typed, shown) => expect(maskCpf(typed)).toBe(shown))
+
+  it.each([
+    ['1', '(1'],
+    ['11', '(11'],
+    ['119', '(11) 9'],
+    ['1198888', '(11) 9888-8'],
+    ['1133334444', '(11) 3333-4444'],
+    ['11988887777', '(11) 98888-7777'],
+    ['(11) 98888-77779', '(11) 98888-7777'],
+    ['', ''],
+  ])('telefone: %s vira %s', (typed, shown) => expect(maskPhone(typed)).toBe(shown))
 })
 
 it('formata CPF e telefone que a API devolve só com números', () => {

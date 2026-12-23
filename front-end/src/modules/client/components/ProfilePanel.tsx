@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
+import { errorMessage, errorsByField } from '@/shared/api/http'
 import { ErrorMessage, Input } from '@/shared/components/form'
+import { ListStatus } from '@/shared/components/listing'
+import { useToast } from '@/shared/components/toastContext'
 import { Button } from '@/shared/components/ui'
-import type { ActionError, Profile, ProfileInput } from '@/shared/types'
-import { formatCpf, formatPhone } from '@/shared/utils'
+import type { Profile, ProfileInput } from '@/shared/types'
+import { focusFirstInvalid, formatCpf, formatPhone, maskPhone, onlyDigits } from '@/shared/utils'
 import { useProfile } from '../useProfile'
 
 interface ProfilePanelProps {
@@ -14,74 +17,61 @@ interface ProfilePanelProps {
 }
 
 export function ProfilePanel({ userId, onSaved, onDeleted }: ProfilePanelProps) {
-  const { profile, loadError, update, remove } = useProfile(userId)
+  const { profile, update, remove } = useProfile(userId)
   const [editing, setEditing] = useState(false)
+  const notify = useToast()
 
   return (
     <div className="max-w-xl">
       <h1 className="text-4xl font-bold tracking-tight mb-7">Seu perfil</h1>
-      {!profile ? (
-        loadError ? (
-          <ErrorMessage>{loadError}</ErrorMessage>
-        ) : (
-          <p className="text-ink/80">Carregando seu perfil…</p>
-        )
+      {!profile.isSuccess ? (
+        <ListStatus
+          pending={profile.isPending}
+          error={profile.error}
+          onRetry={() => void profile.refetch()}
+          what="seu perfil"
+        />
       ) : editing ? (
         <ProfileForm
-          profile={profile}
+          profile={profile.data}
+          saving={update.isPending}
           onSave={async data => {
-            const error = await update(data)
-            if (!error) {
-              onSaved(data.name.trim())
-              setEditing(false)
-            }
-            return error
+            await update.mutateAsync({ data, email: profile.data.email })
+            onSaved(data.name.trim())
+            setEditing(false)
+            notify('Perfil atualizado.')
           }}
           onCancel={() => setEditing(false)}
         />
       ) : (
         <ProfileDetails
-          profile={profile}
+          profile={profile.data}
+          deleting={remove.isPending}
+          deleteError={remove.error ? errorMessage(remove.error) : ''}
           onEdit={() => setEditing(true)}
-          onDelete={async () => {
-            const error = await remove()
-            if (!error) onDeleted()
-            return error
-          }}
+          onDelete={() => remove.mutate(undefined, { onSuccess: onDeleted })}
         />
       )}
     </div>
   )
 }
 
-function ProfileDetails({
-  profile,
-  onEdit,
-  onDelete,
-}: {
+interface ProfileDetailsProps {
   profile: Profile
+  deleting: boolean
+  deleteError: string
   onEdit: () => void
-  onDelete: () => Promise<ActionError>
-}) {
+  onDelete: () => void
+}
+
+function ProfileDetails({ profile, deleting, deleteError, onEdit, onDelete }: ProfileDetailsProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState('')
   const details = [
     { label: 'Nome', value: profile.name },
     { label: 'E-mail', value: profile.email },
-    { label: 'Telefone', value: formatPhone(profile.phone) },
+    { label: 'Telefone', value: profile.phone ? formatPhone(profile.phone) : 'Não informado' },
     { label: 'CPF', value: formatCpf(profile.cpf) },
   ]
-
-  const handleDelete = async () => {
-    setDeleting(true)
-    const failure = await onDelete()
-    // Se deu certo, a tela já é outra.
-    if (failure) {
-      setError(failure)
-      setDeleting(false)
-    }
-  }
 
   return (
     <>
@@ -96,9 +86,9 @@ function ProfileDetails({
       {confirmingDelete ? (
         <div role="alert" className="space-y-4">
           <p className="text-lg font-medium">Excluir a conta apaga seus dados e suas reservas. Não dá para desfazer.</p>
-          <ErrorMessage>{error}</ErrorMessage>
+          <ErrorMessage>{deleteError}</ErrorMessage>
           <div className="flex flex-wrap gap-3">
-            <Button variant="danger" onClick={handleDelete} disabled={deleting}>
+            <Button variant="danger" onClick={onDelete} disabled={deleting}>
               Excluir conta
             </Button>
             <Button variant="secondary" onClick={() => setConfirmingDelete(false)} disabled={deleting}>
@@ -118,39 +108,72 @@ function ProfileDetails({
   )
 }
 
-function ProfileForm({
-  profile,
-  onSave,
-  onCancel,
-}: {
+type FieldName = keyof ProfileInput
+
+interface ProfileFormProps {
   profile: Profile
-  onSave: (data: ProfileInput) => Promise<ActionError>
+  saving: boolean
+  /** Lança o erro da API quando ela recusa. */
+  onSave: (data: ProfileInput) => Promise<void>
   onCancel: () => void
-}) {
-  const [name, setName] = useState(profile.name)
-  const [phone, setPhone] = useState(formatPhone(profile.phone))
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
+}
+
+function ProfileForm({ profile, saving, onSave, onCancel }: ProfileFormProps) {
+  const [form, setForm] = useState({ name: profile.name, phone: formatPhone(profile.phone) })
+  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
+  const [general, setGeneral] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
+
+  const change = (key: FieldName, value: string) => {
+    setForm(prev => ({ ...prev, [key]: value }))
+    setErrors(prev => ({ ...prev, [key]: undefined }))
+  }
+
+  const show = (fieldErrors: typeof errors, message = '') => {
+    setErrors(fieldErrors)
+    setGeneral(message)
+    focusFirstInvalid(formRef.current)
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return setError('Preencha seu nome.')
-    setSaving(true)
-    const failure = await onSave({ name, phone })
-    if (failure) {
-      setError(failure)
-      setSaving(false)
+    const invalid: typeof errors = {}
+    if (!form.name.trim()) invalid.name = 'Preencha seu nome.'
+    const phoneDigits = onlyDigits(form.phone).length
+    if (phoneDigits > 0 && ![10, 11].includes(phoneDigits)) invalid.phone = 'Informe o telefone com DDD.'
+    if (Object.keys(invalid).length > 0) return show(invalid)
+
+    try {
+      await onSave(form)
+    } catch (failure) {
+      const { fields, general } = errorsByField<FieldName>(failure, { nome: 'name', telefone: 'phone' })
+      show(fields, general)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <Input label="Nome completo" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required />
-      <Input label="Telefone" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} />
-      <ErrorMessage>{error}</ErrorMessage>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-5">
+      <Input
+        label="Nome completo"
+        autoComplete="name"
+        value={form.name}
+        error={errors.name}
+        onChange={e => change('name', e.target.value)}
+      />
+      <Input
+        label="Telefone (opcional)"
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel"
+        placeholder="(11) 99999-9999"
+        value={form.phone}
+        error={errors.phone}
+        onChange={e => change('phone', maskPhone(e.target.value))}
+      />
+      <ErrorMessage>{general}</ErrorMessage>
       <div className="flex flex-wrap gap-3 pt-2">
         <Button type="submit" disabled={saving}>
-          Salvar alterações
+          {saving ? 'Salvando…' : 'Salvar alterações'}
         </Button>
         <Button variant="secondary" onClick={onCancel} disabled={saving}>
           Descartar

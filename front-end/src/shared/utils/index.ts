@@ -58,6 +58,30 @@ export function formatCpf(cpf: string) {
   return cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
 }
 
+/** Depois do próximo render, leva o foco ao primeiro campo com erro, para a pessoa corrigir dali. */
+export function focusFirstInvalid(form: HTMLFormElement | null) {
+  requestAnimationFrame(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+}
+
+export const onlyDigits = (value: string) => value.replace(/\D/g, '')
+
+/** Máscara enquanto se digita: "5299822" vira "529.982.2". Para em 11 números. */
+export function maskCpf(value: string) {
+  const digits = onlyDigits(value).slice(0, 11)
+  const groups = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 9)].filter(Boolean).join('.')
+  return digits.length > 9 ? `${groups}-${digits.slice(9)}` : groups
+}
+
+/** Máscara enquanto se digita: "1198888" vira "(11) 9888-8". Aceita fixo (10 números) e celular (11). */
+export function maskPhone(value: string) {
+  const digits = onlyDigits(value).slice(0, 11)
+  if (digits.length <= 2) return digits && `(${digits}`
+  const area = `(${digits.slice(0, 2)}) `
+  if (digits.length <= 6) return area + digits.slice(2)
+  const split = digits.length === 11 ? 7 : 6
+  return `${area}${digits.slice(2, split)}-${digits.slice(split)}`
+}
+
 /** "11990012345" vira "(11) 99001-2345"; com 10 números, "(11) 9900-1234". */
 export function formatPhone(phone: string) {
   return phone.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')
