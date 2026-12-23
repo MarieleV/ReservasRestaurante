@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatDate, formatLongDate, load, plural, todayStr } from '.'
+import { formatCpf, formatDate, formatLongDate, formatPhone, load, plural, todayStr } from '.'
 
 const NBSP = '\u00a0'
 
@@ -23,6 +23,13 @@ describe('load', () => {
     localStorage.setItem('chave', '{quebrado')
     expect(load('chave', ['padrão'])).toEqual(['padrão'])
   })
+})
+
+it('formata CPF e telefone que a API devolve só com números', () => {
+  expect(formatCpf('12345678909')).toBe('123.456.789-09')
+  expect(formatPhone('11990012345')).toBe('(11) 99001-2345')
+  expect(formatPhone('1133334444')).toBe('(11) 3333-4444')
+  expect(formatPhone('')).toBe('')
 })
 
 it('formata datas curtas e plurais', () => {

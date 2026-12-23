@@ -4,7 +4,7 @@ import { ReservationActions } from '@/modules/reservation/components/Reservation
 import { ReservationRow } from '@/modules/reservation/components/ReservationRow'
 import { TableSetting } from '@/shared/components/TableSetting'
 import { Button, Header } from '@/shared/components/ui'
-import type { Client, ProfileInput, Reservation } from '@/shared/types'
+import type { Reservation } from '@/shared/types'
 import { todayStr } from '@/shared/utils'
 import { ProfilePanel } from '../components/ProfilePanel'
 
@@ -16,24 +16,26 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 
 interface ClientDashboardProps {
-  client: Client
+  userId: number
+  userName: string
   reservations: Reservation[]
   onNewReservation: () => void
   onEditReservation: (reservation: Reservation) => void
   onCancelReservation: (id: string) => void
-  onUpdateProfile: (data: ProfileInput) => void
-  onDeleteAccount: () => void
+  onProfileSaved: (name: string) => void
+  onAccountDeleted: () => void
   onLogout: () => void
 }
 
 export function ClientDashboard({
-  client,
+  userId,
+  userName,
   reservations,
   onNewReservation,
   onEditReservation,
   onCancelReservation,
-  onUpdateProfile,
-  onDeleteAccount,
+  onProfileSaved,
+  onAccountDeleted,
   onLogout,
 }: ClientDashboardProps) {
   const [tab, setTab] = useState<Tab>('reservations')
@@ -52,9 +54,9 @@ export function ClientDashboard({
 
   return (
     <>
-      <Header tabs={TABS} active={tab} onChange={setTab} userName={client.name} onLogout={onLogout} />
+      <Header tabs={TABS} active={tab} onChange={setTab} userName={userName} onLogout={onLogout} />
       <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
-        {tab === 'profile' && <ProfilePanel client={client} onUpdate={onUpdateProfile} onDelete={onDeleteAccount} />}
+        {tab === 'profile' && <ProfilePanel userId={userId} onSaved={onProfileSaved} onDeleted={onAccountDeleted} />}
 
         {tab === 'reservations' && (
           <>

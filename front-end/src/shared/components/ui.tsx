@@ -24,6 +24,8 @@ interface ButtonProps {
   variant?: keyof typeof BUTTON_VARIANTS
   size?: keyof typeof BUTTON_SIZES
   className?: string
+  /** Enquanto a API responde, para o mesmo pedido não sair duas vezes. */
+  disabled?: boolean
 }
 
 export function Button({
@@ -33,12 +35,14 @@ export function Button({
   variant = 'primary',
   size = 'md',
   className = '',
+  disabled = false,
 }: ButtonProps) {
   return (
     <button
       type={type}
       onClick={onClick}
-      className={`rounded-lg border font-semibold whitespace-nowrap transition duration-150 active:scale-95 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
+      disabled={disabled}
+      className={`rounded-lg border font-semibold whitespace-nowrap transition duration-150 active:scale-95 disabled:opacity-60 disabled:active:scale-100 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
     >
       {children}
     </button>
