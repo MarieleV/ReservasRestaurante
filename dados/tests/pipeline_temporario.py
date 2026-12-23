@@ -21,12 +21,12 @@ from ingestao.tabelas import Pseudonimo
 PROJETO = Path(__file__).resolve().parents[1] / "transformacao"
 
 
-def preparar_origem(nome: str) -> str:
-    """Um banco com três meses de dados sintéticos. Antes de hoje: tudo o que foi gerado está no passado,
+def preparar_origem(nome: str, meses: int = 3) -> str:
+    """Um banco com alguns meses de dados sintéticos. Antes de hoje: tudo o que foi gerado está no passado,
     e as reservas futuras vão até 30 dias adiante."""
     url = recriar(nome)
     aplicar_migrations(url)
-    carregar(gerar(Parametros(referencia=date.today() - timedelta(days=2), meses=3)), url, limpar=False)
+    carregar(gerar(Parametros(referencia=date.today() - timedelta(days=2), meses=meses)), url, limpar=False)
     return url
 
 

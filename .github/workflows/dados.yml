@@ -1,9 +1,10 @@
 name: Dados
 
 # Só quando muda algo que o pipeline de dados lê: o próprio código ou o esquema do banco da API.
+# Na main, publica também a documentação do dbt no GitHub Pages.
 on:
   push:
-    branches: [develop]
+    branches: [main, develop]
     paths:
       - 'dados/**'
       - 'back-end/migrations/**'
@@ -92,6 +93,18 @@ jobs:
       - name: dbt build
         working-directory: dados/transformacao
         run: dbt build --profiles-dir .
+      - name: Documentação do dbt
+        working-directory: dados/transformacao
+        # --static: um único HTML, com o manifesto e o catálogo dentro, que abre sem servidor.
+        run: |
+          dbt docs generate --static --profiles-dir .
+          mkdir -p "$RUNNER_TEMP/site"
+          cp target/static_index.html "$RUNNER_TEMP/site/index.html"
+      - name: Guardar a documentação para o Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
       - name: Resumo
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -104,3 +117,20 @@ jobs:
               for tabela in tabelas:
                   print(f"| `{tabela}` | {conexao.sql(f'select count(*) from {tabela}').fetchall()[0][0]} |")
           PY
+
+  documentacao:
+    name: Publicar a documentação do dbt
+    needs: pipeline
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Só este job pode publicar no Pages.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - id: publicacao
+        uses: actions/deploy-pages@v5

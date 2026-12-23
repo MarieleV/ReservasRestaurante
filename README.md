@@ -41,16 +41,16 @@ Regras aplicadas pela interface:
 
 ## Tecnologias
 
-| Camada             | Tecnologias                                             |
-| ------------------ | ------------------------------------------------------- |
-| **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS e React Router |
-| **Back-end**       | Node.js, Express 5, TypeScript, Zod e Pino              |
-| **Banco de dados** | PostgreSQL 17, com migrations em SQL (node-pg-migrate)  |
-| **Dados**          | Python, Parquet (PyArrow), dbt, DuckDB, pytest e Ruff   |
-| **Autenticação**   | JWT em cookie HttpOnly e bcrypt, na API                 |
-| **Testes**         | Vitest, Testing Library e Supertest                     |
-| **Qualidade**      | ESLint, Prettier, GitHub Actions e Dependabot           |
-| **Ambiente local** | Docker Compose                                          |
+| Camada             | Tecnologias                                                               |
+| ------------------ | ------------------------------------------------------------------------- |
+| **Front-end**      | React 19, TypeScript, Vite, Tailwind CSS e React Router                   |
+| **Back-end**       | Node.js, Express 5, TypeScript, Zod e Pino                                |
+| **Banco de dados** | PostgreSQL 17, com migrations em SQL (node-pg-migrate)                    |
+| **Dados**          | Python, Parquet (PyArrow), dbt, DuckDB, Airflow, Streamlit, pytest e Ruff |
+| **Autenticação**   | JWT em cookie HttpOnly e bcrypt, na API                                   |
+| **Testes**         | Vitest, Testing Library e Supertest                                       |
+| **Qualidade**      | ESLint, Prettier, GitHub Actions e Dependabot                             |
+| **Ambiente local** | Docker Compose                                                            |
 
 ## Como rodar
 
@@ -113,7 +113,7 @@ O pipeline de dados tem um workflow próprio, que roda quando `dados/` ou as mig
 
 ### Dados
 
-Para ter dois anos de reservas fictícias no banco local, copiá-las para Parquet, montar o modelo dimensional e orquestrar tudo com o Airflow, siga o guia de [dados](dados/README.md).
+Para ter dois anos de reservas fictícias no banco local, copiá-las para Parquet, montar o modelo dimensional, orquestrar tudo com o Airflow e abrir o [painel de indicadores](dados/README.md#painel-de-indicadores), siga o guia de [dados](dados/README.md). A documentação do dbt, com a linhagem dos dados, fica em [marielev.github.io/ReservasRestaurante/](https://marielev.github.io/ReservasRestaurante/).
 
 Todos os comandos estão nos guias do [front-end](front-end/README.md), do [back-end](back-end/README.md) e de [dados](dados/README.md).
 
@@ -197,9 +197,8 @@ Estes são os requisitos definidos para o sistema completo. Nem todos foram conc
 
 ## Próximos passos
 
-1. **Engenharia de dados:** ingestão incremental, modelo dimensional com dbt, testes de qualidade e painel de indicadores
-2. **Integração:** interface ligada à API e testes de ponta a ponta
-3. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático
+1. **Integração:** interface ligada à API e testes de ponta a ponta
+2. **Nuvem:** infraestrutura na AWS com Terraform e deploy automático
 
 O planejamento detalhado está nos [marcos do projeto](https://github.com/MarieleV/ReservasRestaurante/milestones).
 
