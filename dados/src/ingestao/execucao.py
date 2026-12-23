@@ -15,14 +15,21 @@ Exclusões de conta
 Uma conta excluída na API some do banco junto com as reservas e os eventos. A ingestão compara os
 clientes do banco com os do lago, grava os que sumiram em `bruto/exclusoes` e reescreve os arquivos
 sem as linhas deles.
+
+Reprocessamento de um período
+-----------------------------
+Com `periodo`, a execução relê da origem as linhas alteradas naquele intervalo e grava só as versões
+que ainda não estão no lago, comparando com o que já foi gravado. Recupera o que se perdeu sem
+duplicar, e não mexe na marca d'água: a execução diária seguinte continua de onde parou.
 """
 
 from __future__ import annotations
 
 import logging
-import time
+import time as relogio_do_sistema
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import dict_row
@@ -33,6 +40,21 @@ from .tabelas import CLIENTES, TABELAS, Pseudonimo, Tabela, para_o_lago
 log = logging.getLogger("ingestao")
 
 JANELA_PADRAO = timedelta(minutes=15)
+FUSO = ZoneInfo("America/Sao_Paulo")
+
+
+def periodo_local(desde: date, ate: date) -> tuple[datetime, datetime]:
+    """Do início de `desde` ao fim de `ate`, nos dias do restaurante (America/Sao_Paulo)."""
+    if ate < desde:
+        raise ValueError("O fim do período vem antes do início.")
+    return datetime.combine(desde, time(), FUSO), datetime.combine(ate + timedelta(days=1), time(), FUSO)
+
+
+def _ja_no_lago(tabela: Tabela, lago: Lago) -> set[tuple]:
+    dados = lago.ler(tabela.nome, list(tabela.chave))
+    if dados is None:
+        return set()
+    return set(zip(*(dados[coluna].to_pylist() for coluna in tabela.chave), strict=True))
 
 
 @dataclass
@@ -66,12 +88,20 @@ def _novas(tabela: Tabela, linhas: list[dict], anterior: dict, janela: timedelta
     return novas, {"marca": marca.isoformat(), "vistos": vistos_seguintes}
 
 
-def ingerir(url: str, lago: Lago, pseudonimo: Pseudonimo, janela: timedelta = JANELA_PADRAO) -> Resultado:
+def ingerir(
+    url: str,
+    lago: Lago,
+    pseudonimo: Pseudonimo,
+    janela: timedelta = JANELA_PADRAO,
+    periodo: tuple[datetime, datetime] | None = None,
+) -> Resultado:
     inicio = datetime.now(UTC)
-    relogio = time.perf_counter()
+    relogio = relogio_do_sistema.perf_counter()
     resultado = Resultado(execucao=inicio.strftime("%Y%m%dT%H%M%S%fZ"))
     data = inicio.date().isoformat()
     registro: dict = {"execucao": resultado.execucao, "inicio": inicio, "status": "falha"}
+    if periodo:
+        registro["reprocessamento"] = {"desde": periodo[0], "ate": periodo[1]}
 
     try:
         estado = lago.estado()
@@ -82,9 +112,14 @@ def ingerir(url: str, lago: Lago, pseudonimo: Pseudonimo, janela: timedelta = JA
             with conexao.transaction():
                 lidas = {}
                 for tabela in TABELAS:
-                    anterior = estado.get(tabela.nome, {})
-                    desde = datetime.fromisoformat(anterior["marca"]) - janela if anterior.get("marca") else None
-                    lidas[tabela.nome] = conexao.execute(tabela.consulta, {"desde": desde}).fetchall()
+                    if periodo:
+                        # O filtro de `desde` é exclusivo: um microssegundo antes inclui o início do período.
+                        filtro = {"desde": periodo[0] - timedelta(microseconds=1), "ate": periodo[1]}
+                    else:
+                        anterior = estado.get(tabela.nome, {})
+                        desde = datetime.fromisoformat(anterior["marca"]) - janela if anterior.get("marca") else None
+                        filtro = {"desde": desde, "ate": None}
+                    lidas[tabela.nome] = conexao.execute(tabela.consulta, filtro).fetchall()
                 ids_no_banco = {linha["id"] for linha in conexao.execute("SELECT id FROM clientes")}
                 # Quantas linhas a origem tinha neste instante: os testes de qualidade comparam com o destino.
                 na_origem = {
@@ -94,7 +129,12 @@ def ingerir(url: str, lago: Lago, pseudonimo: Pseudonimo, janela: timedelta = JA
 
         for tabela in TABELAS:
             linhas = para_o_lago(lidas[tabela.nome], pseudonimo)
-            novas, seguinte = _novas(tabela, linhas, estado.get(tabela.nome, {}), janela)
+            if periodo:
+                gravadas = _ja_no_lago(tabela, lago)
+                novas = [linha for linha in linhas if tuple(linha[c] for c in tabela.chave) not in gravadas]
+                seguinte = {}  # a marca d'água fica onde estava
+            else:
+                novas, seguinte = _novas(tabela, linhas, estado.get(tabela.nome, {}), janela)
             if novas:
                 lago.gravar(tabela.nome, novas, tabela.esquema, resultado.execucao, data)
             # A marca só avança depois que o arquivo está gravado.
@@ -122,6 +162,6 @@ def ingerir(url: str, lago: Lago, pseudonimo: Pseudonimo, janela: timedelta = JA
         registro.update(tabelas=resultado.tabelas, erro=f"{type(erro).__name__}: {erro}")
         raise
     finally:
-        registro["duracao_s"] = round(time.perf_counter() - relogio, 3)
+        registro["duracao_s"] = round(relogio_do_sistema.perf_counter() - relogio, 3)
         lago.registrar_execucao(registro)
         log.info("execucao %s", registro)

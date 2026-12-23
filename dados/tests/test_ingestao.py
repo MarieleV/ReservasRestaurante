@@ -14,7 +14,7 @@ from gerador.carga import carregar
 from gerador.simulacao import Parametros, gerar
 from ingestao import lago as modulo_lago
 from ingestao.__main__ import main
-from ingestao.execucao import ingerir
+from ingestao.execucao import ingerir, periodo_local
 from ingestao.lago import Lago
 from ingestao.tabelas import TABELAS, Pseudonimo
 
@@ -320,6 +320,80 @@ class TestRegistro:
         (arquivo,) = lago.arquivos("reservas")
         assert arquivo.parent.name.startswith("data_ingestao=")
         assert arquivo.name == f"{resultado.execucao}.parquet"
+
+
+class TestReprocessamento:
+    """Relê um período da origem e grava só o que falta no lago."""
+
+    TUDO = (date.today() - timedelta(days=400), date.today())
+
+    def perder_reservas(self, lago: Lago, quantas: int) -> None:
+        (arquivo,) = lago.arquivos("reservas")
+        pq.write_table(pq.read_table(arquivo).slice(quantas), arquivo)
+
+    def test_recupera_o_que_se_perdeu_sem_duplicar(self, banco, lago, pseudonimo):
+        ingerir(banco, lago, pseudonimo)
+        self.perder_reservas(lago, 100)
+
+        resultado = ingerir(banco, lago, pseudonimo, periodo=periodo_local(*self.TUDO))
+
+        assert resultado.tabelas["reservas"]["gravadas"] == 100
+        assert resultado.tabelas["reservas_eventos"]["gravadas"] == 0
+        linhas = no_lago(lago, "reservas")
+        assert len(linhas) == len(set(versoes(linhas, "id", "atualizado_em")))
+        assert len(linhas) == no_banco(banco, "SELECT count(*) FROM reservas")[0][0]
+
+    def test_repetir_o_periodo_nao_grava_nada(self, banco, lago, pseudonimo):
+        ingerir(banco, lago, pseudonimo)
+        arquivos = sorted(lago.bruto.rglob("*.parquet"))
+
+        for _ in range(2):
+            resultado = ingerir(banco, lago, pseudonimo, periodo=periodo_local(*self.TUDO))
+            assert all(numeros["gravadas"] == 0 for numeros in resultado.tabelas.values())
+        assert sorted(lago.bruto.rglob("*.parquet")) == arquivos
+
+    def test_le_so_o_periodo(self, banco, lago, pseudonimo):
+        ingerir(banco, lago, pseudonimo)
+        (dia,) = no_banco(
+            banco,
+            """SELECT (atualizado_em AT TIME ZONE 'America/Sao_Paulo')::date FROM reservas
+               GROUP BY 1 ORDER BY count(*) DESC LIMIT 1""",
+        )[0]
+        (no_dia,) = no_banco(
+            banco,
+            f"SELECT count(*) FROM reservas WHERE (atualizado_em AT TIME ZONE 'America/Sao_Paulo')::date = '{dia}'",
+        )[0]
+        self.perder_reservas(lago, 10**9)  # todas
+
+        resultado = ingerir(banco, lago, pseudonimo, periodo=periodo_local(dia, dia))
+
+        assert resultado.tabelas["reservas"] == {"lidas": no_dia, "gravadas": no_dia}
+
+    def test_nao_mexe_na_marca_dagua(self, banco, lago, pseudonimo):
+        ingerir(banco, lago, pseudonimo)
+        estado = lago.estado()
+
+        ingerir(banco, lago, pseudonimo, periodo=periodo_local(*self.TUDO))
+
+        assert lago.estado() == estado
+        assert lago.execucoes()[-1]["reprocessamento"]["desde"].startswith(self.TUDO[0].isoformat())
+
+    def test_periodo_nos_dias_do_restaurante(self):
+        inicio, fim = periodo_local(date(2026, 12, 1), date(2026, 12, 2))
+        assert inicio.isoformat() == "2026-12-01T00:00:00-03:00"
+        assert fim.isoformat() == "2026-12-03T00:00:00-03:00"
+        with pytest.raises(ValueError, match="antes do início"):
+            periodo_local(date(2026, 12, 2), date(2026, 12, 1))
+
+    def test_linha_de_comando(self, banco, monkeypatch, tmp_path, capsys):
+        monkeypatch.setenv("INGESTAO_CHAVE_PSEUDONIMO", CHAVE)
+        assert main(["--banco", banco, "--lago", str(tmp_path)]) == 0
+        capsys.readouterr()
+        argumentos = ["--banco", banco, "--lago", str(tmp_path), "--reprocessar-desde", self.TUDO[0].isoformat()]
+        assert main([*argumentos, "--reprocessar-ate", self.TUDO[1].isoformat()]) == 0
+        assert "reservas: " in capsys.readouterr().out
+        with pytest.raises(SystemExit):
+            main(["--lago", str(tmp_path), "--reprocessar-ate", "2026-12-01"])
 
 
 class TestLinhaDeComando:

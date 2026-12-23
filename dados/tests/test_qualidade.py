@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import pyarrow.parquet as pq
 import pytest
 from banco import apagar
-from pipeline import Pipeline, preparar_origem
+from pipeline_temporario import Pipeline, preparar_origem
 
 BANCO = "nobre_qualidade_teste"
 FINAIS = ("dim_data", "dim_cliente", "fct_reservas", "fct_eventos_reserva", "fct_ocupacao_horario")
