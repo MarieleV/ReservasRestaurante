@@ -33,6 +33,9 @@ describe('cadastro', () => {
     const cpf = await cadastrar({ ...BRUNO, cpf: '529.982.247-25' }).expect(409);
     expect(email.body.message).toBe('Este e-mail já está em uso.');
     expect(cpf.body.message).toBe('Este CPF já está em uso.');
+    // O campo vai junto, para a interface mostrar o motivo ao lado dele.
+    expect(email.body.campos).toEqual([{ campo: 'email', mensagem: 'Este e-mail já está em uso.' }]);
+    expect(cpf.body.campos).toEqual([{ campo: 'cpf', mensagem: 'Este CPF já está em uso.' }]);
     expect(await usuarios()).toHaveLength(1);
   });
 

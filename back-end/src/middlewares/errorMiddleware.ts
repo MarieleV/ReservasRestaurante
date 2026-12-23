@@ -1,11 +1,14 @@
 import type { ErrorRequestHandler } from 'express';
-import HttpError from '../errors/HttpError.ts';
+import HttpError, { type CampoInvalido } from '../errors/HttpError.ts';
 
-const REGISTROS_UNICOS: Record<string, string> = {
-  usuarios_email_unico: 'Este e-mail já está em uso.',
-  usuarios_cpf_unico: 'Este CPF já está em uso.',
-  reservas_uma_ativa_por_dia:
-    'Já existe uma reserva ativa neste dia. Altere a reserva existente ou escolha outra data.',
+/** Cada índice único, com o campo que o repetiu: a interface mostra o motivo ao lado dele. */
+const REGISTROS_UNICOS: Record<string, CampoInvalido> = {
+  usuarios_email_unico: { campo: 'email', mensagem: 'Este e-mail já está em uso.' },
+  usuarios_cpf_unico: { campo: 'cpf', mensagem: 'Este CPF já está em uso.' },
+  reservas_uma_ativa_por_dia: {
+    campo: 'dataHora',
+    mensagem: 'Já existe uma reserva ativa neste dia. Altere a reserva existente ou escolha outra data.',
+  },
 };
 
 // Códigos do PostgreSQL causados por dados enviados de forma incorreta.
@@ -33,8 +36,12 @@ function traduzir(erro: unknown): HttpError | null {
   const err: ErroExterno = erro;
   if (err.type === 'entity.parse.failed') return new HttpError(400, 'O corpo da requisição não é um JSON válido.');
   if (err.type === 'entity.too.large') return new HttpError(413, 'O corpo da requisição é grande demais.');
-  if (err.code === '23505')
-    return new HttpError(409, REGISTROS_UNICOS[err.constraint ?? ''] ?? 'Este registro já existe.');
+  if (err.code === '23505') {
+    const repetido = REGISTROS_UNICOS[err.constraint ?? ''];
+    return repetido
+      ? new HttpError(409, repetido.mensagem, [repetido])
+      : new HttpError(409, 'Este registro já existe.');
+  }
   if (err.code && CODIGOS_DADO_INVALIDO.has(err.code)) return new HttpError(400, 'Há dados inválidos na requisição.');
   return null;
 }

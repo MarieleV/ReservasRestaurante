@@ -26,7 +26,8 @@ async function exigirReservaPermitida(reserva: Pick<Reserva, 'dataHora'> & { id?
   // A ordem importa: a contagem só é confiável depois de obter o bloqueio. Ver docs/adr/0001.
   await reservaRepository.bloquearHorario(reserva.dataHora, conexao);
   if ((await reservaRepository.contarAtivasNoHorario(reserva, conexao)) >= CAPACIDADE_POR_HORARIO) {
-    throw new HttpError(409, 'Este horário está lotado. Escolha outro horário.');
+    const mensagem = 'Este horário está lotado. Escolha outro horário.';
+    throw new HttpError(409, mensagem, [{ campo: 'dataHora', mensagem }]);
   }
 }
 

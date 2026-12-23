@@ -46,7 +46,10 @@ it('aceita exatamente 15 de 30 pedidos simultâneos para o mesmo horário', asyn
 
   expect(contar(respostas, 201)).toBe(CAPACIDADE_POR_HORARIO);
   expect(contar(respostas, 409)).toBe(30 - CAPACIDADE_POR_HORARIO);
-  expect(respostas.find((r) => r.status === 409)?.body.message).toMatch('lotado');
+  expect(respostas.find((r) => r.status === 409)?.body).toMatchObject({
+    message: expect.stringMatching('lotado'),
+    campos: [{ campo: 'dataHora' }],
+  });
   expect(await ativasNoHorario(QUARTA_13H)).toBe(CAPACIDADE_POR_HORARIO);
 });
 
@@ -73,7 +76,10 @@ it('aceita um só pedido do mesmo cliente para o dia, mesmo em horários diferen
 
   expect(contar(respostas, 201)).toBe(1);
   expect(contar(respostas, 409)).toBe(horarios.length - 1);
-  expect(respostas.find((r) => r.status === 409)?.body.message).toMatch('neste dia');
+  expect(respostas.find((r) => r.status === 409)?.body).toMatchObject({
+    message: expect.stringMatching('neste dia'),
+    campos: [{ campo: 'dataHora' }],
+  });
 });
 
 it('libera a vaga ao cancelar e não impede editar uma reserva do horário lotado', async () => {
