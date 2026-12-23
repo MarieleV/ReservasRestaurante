@@ -19,6 +19,7 @@ Um dia do calendário, de 1º de janeiro do primeiro ano com reservas até 31 de
 | `dia_da_semana`      | `INTEGER` | De 1, segunda-feira, a 7, domingo                     |
 | `nome_dia_da_semana` | `VARCHAR` | Segunda-feira a domingo                               |
 | `restaurante_abre`   | `BOOLEAN` | Verdadeiro de segunda a sexta. Não considera feriados |
+| `dia_passado`        | `BOOLEAN` | Verdadeiro até a data de referência, inclusive        |
 
 ## dim_horario
 

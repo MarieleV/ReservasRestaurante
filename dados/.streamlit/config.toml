@@ -1,0 +1,20 @@
+# Lido quando o Streamlit roda nesta pasta: streamlit run src/painel/app.py
+
+[browser]
+# O Streamlit envia estatísticas de uso por padrão. Aqui, não.
+gatherUsageStats = false
+
+[server]
+# Só a própria máquina acessa o painel.
+address = "127.0.0.1"
+headless = true
+
+[theme]
+# As cores dos gráficos foram escolhidas e conferidas para o fundo claro.
+base = "light"
+# O azul dos gráficos, também nos filtros: o vermelho padrão parece alerta.
+primaryColor = "#257de0"
+
+[client]
+# Sem o botão de publicar no Streamlit Cloud: o painel roda só localmente.
+toolbarMode = "minimal"

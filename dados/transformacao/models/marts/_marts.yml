@@ -19,6 +19,7 @@ models:
       - {name: dia_da_semana, data_type: integer, description: "De 1, segunda-feira, a 7, domingo."}
       - {name: nome_dia_da_semana, data_type: varchar, description: Segunda-feira a Domingo.}
       - {name: restaurante_abre, data_type: boolean, description: Verdadeiro de segunda a sexta. Não considera feriados.}
+      - {name: dia_passado, data_type: boolean, description: Verdadeiro até a data de referência, inclusive.}
 
   - name: dim_horario
     description: Um horário de atendimento. São 13, vindos do seed horarios.csv.

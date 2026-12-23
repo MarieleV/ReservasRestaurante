@@ -12,7 +12,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.8"]
+painel = ["streamlit>=1.50"]
+# Os testes também abrem o painel, então dev inclui o Streamlit.
+dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.8", "streamlit>=1.50"]
 
 [project.scripts]
 gerar-dados = "gerador.__main__:main"

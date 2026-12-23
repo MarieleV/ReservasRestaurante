@@ -30,5 +30,7 @@ select
         'Sexta-feira', 'Sábado', 'Domingo'
     ][isodow(data)] as nome_dia_da_semana,
     -- Segunda a sexta, como na API. Feriados não são conhecidos.
-    isodow(data) <= 5 as restaurante_abre
+    isodow(data) <= 5 as restaurante_abre,
+    -- Para quem lê só as tabelas finais saber até onde vai o passado, como o painel.
+    data <= {{ data_de_referencia() }} as dia_passado
 from dias
